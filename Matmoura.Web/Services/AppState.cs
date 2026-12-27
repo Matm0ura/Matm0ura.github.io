@@ -6,7 +6,7 @@ using Microsoft.JSInterop;
 namespace Matmoura.Web.Services;
 
 /// <summary>What the sheet at the bottom is open for.</summary>
-public enum Editing { Item, Bill, Salary, Food }
+public enum Editing { Item, Bill, Salary, Food, Savings }
 /// <remarks>Not a record: opening the same thing again is a new sheet.</remarks>
 public sealed class EditTarget(Editing kind, Item? item = null, DueBill? bill = null)
 {

@@ -44,6 +44,19 @@ public class PlannerTests
     }
 
     [Fact]
+    public void Savings_are_put_aside_each_month_and_are_not_spent()
+    {
+        var plan = Example() with { Savings = 200 };
+        var sums = new Planner(plan, Today).Sums();
+        Assert.Equal((200, 462 - 200, 1138 + 750 + 250), (sums[0].Savings, sums[0].Left, sums[0].Spent));
+        Assert.Equal((462 - 200, 2600 + 462 - 1138 - 1020 - 250 - 400), (sums[1].Carry, sums[1].Left));
+
+        // The new month starts without them.
+        Assert.Equal(Planner.MoveTo(Example(), Jan).Start - 200, Planner.MoveTo(plan, Jan).Start);
+        Assert.Equal(sums[1].Left, new Planner(Planner.MoveTo(plan, Jan), new(2027, 1, 2)).Sums()[0].Left);
+    }
+
+    [Fact]
     public void One_time_bills_are_due_only_in_their_month()
     {
         var planner = new Planner(new Plan { Month = Dec, Bills = [Monthly("Tax", 10, 5, Jan) with { Once = true }, Monthly("Gym", 20, 5, Jan)] }, Today);
@@ -247,7 +260,7 @@ public class PlannerTests
     [Fact]
     public void A_plan_survives_saving()
     {
-        var plan = Planner.MoveTo(Example().With(Shopping(Today, 12.34m)), Jan) with { Hidden = ["save"], StartUnknown = true };
+        var plan = Planner.MoveTo(Example().With(Shopping(Today, 12.34m)), Jan) with { Hidden = ["save"], StartUnknown = true, Savings = 150 };
         plan = plan with { Bills = [plan.Bills[0] with { Until = Jan, OldPrices = new Dictionary<Month, decimal> { [Dec] = 900.5m } }, .. plan.Bills.Skip(1)] };
         var read = Plan.FromJson(plan.ToJson());
         Assert.Equal(plan.ToJson(), read?.ToJson());
@@ -257,8 +270,11 @@ public class PlannerTests
     }
 
     [Fact]
-    public void A_plan_saved_before_prices_were_kept_still_opens() =>
-        Assert.Equal(950, Plan.FromJson("""{"month":"2026-12","start":0,"startUnknown":false,"salary":2600,"food":0,"bills":[{"id":"a","name":"Rent","price":950,"day":1,"from":"2026-12","once":false,"paid":{"2026-12":"2026-12"}}],"items":[],"receipts":[],"hidden":[],"photos":0}""")?.Bills[0].PriceIn(Dec));
+    public void A_plan_saved_by_an_older_version_still_opens()
+    {
+        var plan = Plan.FromJson("""{"month":"2026-12","start":0,"startUnknown":false,"salary":2600,"food":0,"bills":[{"id":"a","name":"Rent","price":950,"day":1,"from":"2026-12","once":false,"paid":{"2026-12":"2026-12"}}],"items":[],"receipts":[],"hidden":[],"photos":0}""")!;
+        Assert.Equal((950, 0), (plan.Bills[0].PriceIn(Dec), plan.Savings));
+    }
 
     [Theory]
     [InlineData("")]

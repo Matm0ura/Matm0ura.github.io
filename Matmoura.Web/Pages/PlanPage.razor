@@ -15,15 +15,24 @@
             <a href="bills"><span>@T.Bills</span><b>@T.Euro(-now.Bills)</b></a>
             <a href="groceries"><span>@T.Food</span><b>@T.Euro(-now.Food)</b></a>
             <div><span>@T.ToBuy</span><b>@T.Euro(-now.Buy)</b></div>
+            @if (now.Savings > 0) { <div><span>@T.Savings</span><b>@T.Euro(-now.Savings)</b></div> }
         </div>
     </ChildContent>
 </Head>
 <div class="body fabbed">
     <TipCard Tip="Tips.ForPlan(Planner, T)" />
-    <h2>@T.Things</h2>
-    @if (items.Count == 0) { <p class="empty">@T.Nothing(month)</p> }
-    <Rows TRow="Item" Title="@T.Open" List="items.Where(i => !i.Bought).ToList()" View="View" OnTick="Tick" OnOpen="Open" />
-    <Rows TRow="Item" Title="@T.Bought" List="items.Where(i => i.Bought).ToList()" View="View" OnTick="Tick" OnOpen="Open" />
+    <section>
+        <h2>@T.Savings</h2>
+        <ul class="list">
+            <li><Entry Shape="@Icon.Pot" Text="@(now.Savings > 0 ? T.AMonth(T.Euro(now.Savings)) : T.AddSavings)" Sub="@(now.Savings > 0 ? T.AYear(T.Euro(now.Savings * 12)) : T.SavingsWhy)" OnClick="() => State.OpenEdit(new(Editing.Savings))" /></li>
+        </ul>
+    </section>
+    <section>
+        <h2>@T.Things</h2>
+        @if (items.Count == 0) { <p class="empty">@T.Nothing(month)</p> }
+        <Rows TRow="Item" Title="@T.Open" List="items.Where(i => !i.Bought).ToList()" View="View" OnTick="Tick" OnOpen="Open" />
+        <Rows TRow="Item" Title="@T.Bought" List="items.Where(i => i.Bought).ToList()" View="View" OnTick="Tick" OnOpen="Open" />
+    </section>
 </div>
 
 @code {

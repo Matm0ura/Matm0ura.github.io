@@ -22,7 +22,26 @@ public class TipTests
         plan = plan with { Food = 200 };
         Assert.Equal("save", For(plan)!.Key);
         Assert.Null(For(plan with { Hidden = ["save"] }));
-        Assert.Null(For(For(plan)!.Run!(plan)));
+        var saving = For(plan)!.Run!(plan);
+        Assert.Equal(200, saving.Savings);
+        Assert.Null(For(saving));
+        Assert.Null(For(plan.With(new Bill { Name = "Savings", Price = 50, Day = 31, From = Dec })));
+    }
+
+    [Theory]
+    [InlineData(300, "Save €200 a month for now", 200)] // 100 is missing in December
+    [InlineData(100, null, 0)]                          // without savings it fits exactly
+    public void When_savings_are_too_high_less_is_suggested(int savings, string? title, int less)
+    {
+        var plan = new Plan { Month = Dec, Salary = 1200, Food = 200, Savings = savings, Bills = [new Bill { Name = "Rent", Price = 800, Day = 1, From = Dec }] };
+        Assert.Equal(title, For(plan)?.Title);
+        if (title is null) return;
+        Assert.Equal(less, For(plan)!.Run!(plan).Savings);
+
+        var tight = plan with { Salary = 1005 };
+        Assert.Equal("Pause your savings for now", For(tight)!.Title);
+        Assert.Equal(0, For(tight)!.Run!(tight).Savings);
+        Assert.StartsWith("Cut ", For(plan with { Salary = 900 })!.Title);
     }
 
     [Fact]
@@ -64,7 +83,7 @@ public class TipTests
         {
             var plan = new Plan
             {
-                Month = Dec, Salary = random.Next(5, 40) * 100, Food = random.Next(0, 5) * 100, Start = random.Next(-3, 4) * 50,
+                Month = Dec, Salary = random.Next(5, 40) * 100, Food = random.Next(0, 5) * 100, Savings = random.Next(0, 4) * 75, Start = random.Next(-3, 4) * 50,
                 Bills = Enumerable.Range(0, random.Next(0, 4)).Select(i => new Bill { Name = "Bill " + i, Price = random.Next(10, 900), Day = random.Next(1, 32), From = random.Next(2) == 0 ? Dec : Jan, Once = random.Next(2) == 0 }).ToList(),
                 Items = Enumerable.Range(0, random.Next(0, 5)).Select(i => new Item { Name = "Item " + i, Price = random.Next(10, 1200), When = random.Next(2) == 0 ? Dec : Jan, Bought = random.Next(4) == 0 }).ToList()
             };

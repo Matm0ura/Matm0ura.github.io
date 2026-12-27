@@ -17,12 +17,16 @@
   --bills:light-dark(#257de0,#338ced);
   --buy:light-dark(#00a896,#1fb5a5);
   --food:light-dark(#7c3aed,#9b6bf2);
+  --savings:light-dark(#d9468f,#e24d8b);
   --left:light-dark(#0aac23,#0aac23);
   --dairy:light-dark(#257de0,#338ced);
   --meat:light-dark(#c0392b,#cc4b42);
   --veg:light-dark(#00a896,#14a89a);
   --bread:light-dark(#b89400,#b8960a);
   --snacks:light-dark(#7c3aed,#9b6bf2);
+  --ready:light-dark(#f47230,#e8792b);
+  --out:light-dark(#d9468f,#d9519f);
+  --home:light-dark(#0aac23,#0aac23);
   --other:light-dark(#8f8c80,#7d7a6e);
   --glass:light-dark(rgb(255 255 255/.62),rgb(44 42 34/.58));
   --edge:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.16));
@@ -74,7 +78,7 @@ header{margin:4px 16px 0;padding:16px 18px;border-radius:24px;background:var(--l
 .big.bad{color:#a50d25}
 .tag p{font-size:15px;color:#4a4623}
 .tag p button{padding-block:8px;margin-block:-8px;color:#16150f;font-weight:550;text-decoration:underline;text-underline-offset:3px}
-.parts{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgb(22 21 15/.2)}
+.parts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 12px;margin-top:14px;padding-top:12px;border-top:1px solid rgb(22 21 15/.2)}
 .parts>*{font-size:15px;min-height:44px}
 .parts b{display:block;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
 .parts a{color:inherit;text-decoration:none}
@@ -149,6 +153,7 @@ h3.now{color:var(--red)}
 .bar i:last-child,.rank i{border-start-end-radius:4px;border-end-end-radius:4px}
 .rank{display:grid;gap:12px;margin-top:14px}
 .rank .track{display:block;height:10px;margin:0}
+.rank .whole{background:var(--line);border-start-end-radius:4px;border-end-end-radius:4px}
 
 /* Bottom bar, add button, undo message */
 nav{position:absolute;left:12px;right:12px;bottom:var(--gap);display:grid;grid-template-columns:repeat(4,1fr);height:68px;padding:6px 4px;border:1px solid var(--edge);border-radius:24px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);box-shadow:0 8px 28px rgb(0 0 0/.2),0 0 0 1px rgb(0 0 0/.06),inset 0 1px 0 var(--edge)}

@@ -46,6 +46,25 @@ public class ReceiptReaderTests
     }
 
     [Fact]
+    public async Task Gemini_can_use_every_category()
+    {
+        var all = Enum.GetValues<Category>();
+        var gemini = new Gemini(_ => Reply(JsonSerializer.Serialize(new { lines = all.Select(c => new { name = "x", price = 1, cat = c.ToString().ToLowerInvariant() }) })));
+        Assert.Equal(all, (await new ReceiptReader(new HttpClient(gemini)).ReadAsync("key", "AAAA")).Lines.Select(l => l.Cat));
+
+        var body = JsonDocument.Parse(Assert.Single(gemini.Calls).Body).RootElement;
+        var allowed = body.GetProperty("generationConfig").GetProperty("response_schema").GetProperty("properties").GetProperty("lines").GetProperty("items").GetProperty("properties").GetProperty("cat").GetProperty("enum");
+        Assert.Equal(all.Select(c => c.ToString().ToLowerInvariant()), allowed.EnumerateArray().Select(c => c.GetString()));
+        var prompt = body.GetProperty("contents")[0].GetProperty("parts")[0].GetProperty("text").GetString();
+        Assert.All(all, c => Assert.Contains($"\"{c.ToString().ToLowerInvariant()}\" (", prompt));
+
+        // Saved under the same names.
+        var plan = new Plan { Month = new(2026, 12), Receipts = [new Receipt { Date = new(2026, 12, 1), Lines = all.Select(c => new Line("x", 1, c)).ToList() }] };
+        Assert.All(all, c => Assert.Contains($"\"cat\":\"{c.ToString().ToLowerInvariant()}\"", plan.ToJson()));
+        Assert.Equal(all, Plan.FromJson(plan.ToJson())!.Receipts[0].Lines.Select(l => l.Cat));
+    }
+
+    [Fact]
     public async Task Another_model_answers_when_the_first_cannot()
     {
         var gemini = new Gemini(r => r.RequestUri!.ToString().Contains("lite") ? Reply(Good) : Error(503));

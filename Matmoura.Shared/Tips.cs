@@ -41,6 +41,11 @@ public static partial class Tips
             if (Find(open, i => p => p.Without(i)) is var (dropped, drop))
                 tips.Add(new("drop" + dropped.Id, t.TipDrop(dropped.Name), t.TipDropText(shortMonth, by), t.TipDropGo, t.Dropped(dropped.Name), drop));
 
+            // Rounded down to tens. The savings are taken off in both months, so next month they help twice.
+            var less = Math.Floor((plan.Savings - Math.Max(-sums[0].Left, -sums[1].Left / 2)) / 10) * 10;
+            if (plan.Savings > 0 && less >= 0)
+                tips.Add(new("saveless", less == 0 ? t.TipSaveNone : t.TipSaveLess(t.Euro(less)), t.TipSaveLessText(shortMonth, by), t.TipSaveLessGo, t.SavedLess, p => p with { Savings = less }));
+
             if (tips.Count == 0) return new Tip(null, t.TipCut(t.Euro(missing)), t.TipCutText);
         }
         else
@@ -53,8 +58,9 @@ public static partial class Tips
                 tips.Add(new("early" + early.Id, t.TipMove(early.Name, t.Name(now)), t.TipEarlyText(t.Euro(sums[0].Left), t.Name(now)), t.TipMoveGo, t.Moved(early.Name, t.Name(now)), p => p.With(early with { When = now })));
 
             var save = Math.Floor(Math.Min(plan.Salary * 0.1m, Math.Min(sums[0].Left, sums[1].Left / 2)) / 10) * 10;
-            if (save >= 10 && !plan.Bills.Any(b => SavingsName().IsMatch(b.Name)))
-                tips.Add(new("save", t.TipSave(t.Euro(save)), t.TipSaveText(t.Euro(save * 12)), t.TipSaveGo, t.Saved, p => p.With(new Bill { Name = t.Savings, Price = save, Day = 31, From = now })));
+            // Some keep their savings as a bill.
+            if (save >= 10 && plan.Savings == 0 && !plan.Bills.Any(b => SavingsName().IsMatch(b.Name)))
+                tips.Add(new("save", t.TipSave(t.Euro(save)), t.TipSaveText(t.Euro(save * 12)), t.TipSaveGo, t.Saved, p => p with { Savings = save }));
         }
         return FirstShown(tips, plan);
 

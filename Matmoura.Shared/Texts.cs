@@ -62,6 +62,10 @@ public sealed class Texts(bool arabic)
     public string SalaryOf(string x) => F($"{x} salary", $"راتب {x}");
     public string Plus(string x, string month) => F($", plus {x} from {month}", $"، زائد {x} من {month}");
     public string Minus(string x, string month) => F($", minus {x} from {month}", $"، ناقص {x} من {month}");
+    public string AddSavings => L("Add savings", "إضافة التوفير");
+    public string SavingsWhy => L("Choose how much to put aside each month", "حدد كم تريد أن توفّر كل شهر");
+    public string AYear(string x) => F($"Makes {x} in a year", $"يصبح {x} في السنة");
+    public string SavingsNote => L("This is taken off what is left each month. Leave it empty if you don't want to save.", "يُخصم هذا المبلغ من المتبقي كل شهر. اتركه فارغاً إذا كنت لا تريد التوفير.");
     public string Things => L("Things to buy", "المشتريات");
     public string Nothing(string month) => F($"Nothing planned for {month} yet.", $"لا شيء مخطط في {month} بعد.");
     public string Open => L("Not bought yet", "باقٍ للشراء");
@@ -127,7 +131,10 @@ public sealed class Texts(bool arabic)
         Category.Veg => L("Fruit and vegetables", "خضار وفواكه"),
         Category.Bread => L("Bread, pasta, rice", "خبز ومعكرونة وأرز"),
         Category.Snacks => L("Snacks and drinks", "تسالي ومشروبات"),
-        _ => L("Household and other", "للمنزل وغيره")
+        Category.Ready => L("Frozen and ready meals", "مجمدات ووجبات جاهزة"),
+        Category.Out => L("Eating out", "الأكل خارج المنزل"),
+        Category.Home => L("Household and hygiene", "المنزل والنظافة"),
+        _ => L("Other", "غير ذلك")
     };
 
     /* Graphs */
@@ -211,7 +218,12 @@ public sealed class Texts(bool arabic)
     public string TipSave(string x) => F($"Put {x} aside each month", $"وفّر {x} كل شهر");
     public string TipSaveText(string x) => F($"Everything on your list still fits, and it makes {x} in a year.", $"يبقى المال كافياً لكل ما في قائمتك، ويصبح لديك {x} في السنة.");
     public string TipSaveGo => L("Add savings", "إضافة التوفير");
-    public string Saved => L("Added savings to your bills", "تمت إضافة التوفير إلى فواتيرك");
+    public string Saved => L("Added savings to your plan", "تمت إضافة التوفير إلى خطتك");
+    public string TipSaveLess(string x) => F($"Save {x} a month for now", $"وفّر {x} في الشهر حالياً");
+    public string TipSaveNone => L("Pause your savings for now", "أوقف التوفير مؤقتاً");
+    public string TipSaveLessText(string month, string x) => F($"{Short(month, x)} With less put aside, everything fits.", $"{Short(month, x)} إذا وفّرت أقل يكفي المال لكل شيء.");
+    public string TipSaveLessGo => L("Save less", "توفير أقل");
+    public string SavedLess => L("Changed your savings", "تم تغيير التوفير");
     public string Savings => L("Savings", "التوفير");
     public string TipPace => L("Slow down a little", "خفّف قليلاً");
     public string TipPaceText(string month, string x) => F($"If you go on like this, {month} ends at about {x}. Plan your meals for the week and buy only what is on the list.", $"إذا استمررت هكذا، ينتهي {month} بحوالي {x}. خطط وجباتك للأسبوع واشترِ ما في القائمة فقط.");

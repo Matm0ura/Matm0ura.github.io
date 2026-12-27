@@ -23,6 +23,9 @@ public sealed record Plan
     /// <summary>Planned for groceries each month.</summary>
     public decimal Food { get; init; }
 
+    /// <summary>Put aside each month.</summary>
+    public decimal Savings { get; init; }
+
     public IReadOnlyList<Bill> Bills { get; init; } = [];
     public IReadOnlyList<Item> Items { get; init; } = [];
     public IReadOnlyList<Receipt> Receipts { get; init; } = [];
@@ -110,6 +113,9 @@ public enum Category
     [JsonStringEnumMemberName("veg")] Veg,
     [JsonStringEnumMemberName("bread")] Bread,
     [JsonStringEnumMemberName("snacks")] Snacks,
+    [JsonStringEnumMemberName("ready")] Ready,
+    [JsonStringEnumMemberName("out")] Out,
+    [JsonStringEnumMemberName("home")] Home,
     [JsonStringEnumMemberName("other")] Other
 }
 

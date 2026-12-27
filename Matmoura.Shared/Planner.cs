@@ -1,8 +1,9 @@
 namespace Matmoura.Shared;
 
 /// <summary>What one month comes to.</summary>
-public sealed record MonthSum(decimal Carry, decimal Bills, decimal Buy, decimal Food, decimal Left)
+public sealed record MonthSum(decimal Carry, decimal Bills, decimal Buy, decimal Food, decimal Savings, decimal Left)
 {
+    /// <summary>Without the savings: they are no longer free to spend, but not gone either.</summary>
     public decimal Spent => Bills + Buy + Food;
 }
 
@@ -48,7 +49,7 @@ public sealed class Planner(Plan plan, DateOnly today)
             var buy = ItemsIn(m).Sum(i => i.Price);
             // Groceries count with what was planned, or with what was spent once that is more.
             var food = Math.Max(plan.Food, FoodSpent(m));
-            sums[m] = new MonthSum(carry, bills, buy, food, plan.Salary + carry - bills - buy - food);
+            sums[m] = new MonthSum(carry, bills, buy, food, plan.Savings, plan.Salary + carry - bills - buy - food - plan.Savings);
             carry = sums[m].Left;
         }
         return sums;
@@ -136,7 +137,7 @@ public sealed class Planner(Plan plan, DateOnly today)
             var paid = Due(plan, plan.Month, late: true).Where(d => d.IsPaid).Sum(d => d.Price);
             var bought = plan.Items.Where(i => i.Bought && i.When == plan.Month).Sum(i => i.Price);
             var food = Math.Max(plan.Food, plan.Receipts.Where(r => Month.Of(r.Date) == plan.Month).Sum(r => r.Total));
-            return next with { Start = plan.Start + plan.Salary - paid - bought - food };
+            return next with { Start = plan.Start + plan.Salary - paid - bought - food - plan.Savings };
         }
 
         // The app was not opened for a whole month or longer. Bills from then are taken as paid, and what is left is a

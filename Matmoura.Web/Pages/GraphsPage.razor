@@ -6,7 +6,7 @@
     var name = State.MonthName(State.Month);
     var done = Planner.PaidSoFar(State.Month);
     var gone = done.Bills + done.Buy + done.Food;
-    var widest = Math.Max(1, sums.Max(s => Math.Max(s.Spent, State.Plan.Salary + Math.Max(0, s.Carry))));
+    var widest = Math.Max(1, sums.Max(s => Math.Max(s.Spent + s.Savings, State.Plan.Salary + Math.Max(0, s.Carry))));
     var costs = Biggest(now);
 }
 <Head Label="@T.Expenses(name)" Value="@T.Euro(now.Spent)" Meter="@(now.Spent > 0 ? gone / now.Spent : 0)">
@@ -37,6 +37,23 @@
         </div>
         @if (sums[1].Carry > 0) { <p class="note" style="margin-top:12px">@T.CarryNote(State.MonthName(1), T.Euro(sums[1].Carry), State.MonthName(0))</p> }
     </section>
+    @if (now.Savings > 0)
+    {
+        <section>
+            <h2>@T.Savings</h2>
+            <ul class="rank">
+                <li>
+                    @if (State.Plan.Salary > 0)
+                    {
+                        <div><span>@T.XOfY(T.Euro(now.Savings), T.SalaryOf(T.Euro(State.Plan.Salary)))</span><b>@T.Percent(now.Savings, State.Plan.Salary)</b></div>
+                        <div class="track whole" aria-hidden="true"><i style="width:@(Math.Min(1, now.Savings / State.Plan.Salary) * 100)%;background:var(--savings)"></i></div>
+                    }
+                    else { <div><span>@T.AMonth(T.Euro(now.Savings))</span></div> }
+                </li>
+            </ul>
+            <p class="note" style="margin-top:12px">@T.AYear(T.Euro(now.Savings * 12))</p>
+        </section>
+    }
     @if (costs.Count > 0)
     {
         <section>
@@ -56,7 +73,7 @@
 
 @code {
     private List<Part> Parts(MonthSum sum) =>
-        [new(T.Bills, "bills", sum.Bills), new(T.Things, "buy", sum.Buy), new(T.Food, "food", sum.Food), new(T.Left, "left", Math.Max(0, sum.Left))];
+        [new(T.Bills, "bills", sum.Bills), new(T.Things, "buy", sum.Buy), new(T.Food, "food", sum.Food), new(T.Savings, "savings", sum.Savings), new(T.Left, "left", Math.Max(0, sum.Left))];
 
     /// <summary>The seven biggest; when there are more, the six biggest and the rest as one.</summary>
     private List<Part> Biggest(MonthSum now)

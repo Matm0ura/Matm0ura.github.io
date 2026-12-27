@@ -1,7 +1,7 @@
 @inherits AppComponent
 
-@* The sheet for something to buy, a bill, the salary and the grocery plan. *@
-<Dialog @ref="dialog" TitleId="sheetTitle" Focus="@(Target.Kind is Editing.Salary or Editing.Food ? "price" : Bill is null && Item is null ? "name" : null)" OnClosed="State.CloseEdit">
+@* The sheet for something to buy, a bill, the salary, the grocery plan and the savings. *@
+<Dialog @ref="dialog" TitleId="sheetTitle" Focus="@(Target.Kind is Editing.Salary or Editing.Food or Editing.Savings ? "price" : Bill is null && Item is null ? "name" : null)" OnClosed="State.CloseEdit">
     <form novalidate @onsubmit="Save">
         <div class="title">
             <h2 id="sheetTitle">@Title</h2>
@@ -20,9 +20,10 @@
             </div>
         }
         <div class="field">
-            <label for="price">@(Target.Kind switch { Editing.Salary => T.AfterTax, Editing.Food => T.EachMonth, Editing.Bill => T.Amount, _ => T.Price })</label>
+            <label for="price">@(Target.Kind switch { Editing.Salary => T.AfterTax, Editing.Food or Editing.Savings => T.EachMonth, Editing.Bill => T.Amount, _ => T.Price })</label>
             <div class="money"><span aria-hidden="true">€</span><input id="price" @bind="price" inputmode="decimal" autocomplete="off" placeholder="0" /></div>
-            @if (priceErr) { <p class="err" role="alert">@T.PriceErr</p> }
+            @if (priceErr) { <p class="err" role="alert">@(Target.Kind == Editing.Savings ? T.AmountErr : T.PriceErr)</p> }
+            @if (Target.Kind == Editing.Savings) { <p class="small" style="margin-top:6px">@T.SavingsNote</p> }
             @if (Target.Bill is { IsPaid: true } paid && often == "month") { <p class="small" style="margin-top:6px">@T.PaidStays(T.Euro(paid.Price), T.Name(paid.Month))</p> }
         </div>
         @if (Target.Kind == Editing.Salary)
@@ -75,6 +76,7 @@
     {
         Editing.Salary => T.YourSalary,
         Editing.Food => T.Food,
+        Editing.Savings => T.Savings,
         Editing.Bill => Bill is null ? T.NewBill : T.ChangeIt(Bill.Name),
         _ => Item is null ? T.NewItem : T.ChangeIt(Item.Name)
     };
@@ -84,7 +86,7 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        var amount = Target.Kind switch { Editing.Salary => State.Plan.Salary, Editing.Food => State.Plan.Food, Editing.Bill => Bill?.Price ?? 0, _ => Item?.Price ?? 0 };
+        var amount = Target.Kind switch { Editing.Salary => State.Plan.Salary, Editing.Food => State.Plan.Food, Editing.Savings => State.Plan.Savings, Editing.Bill => Bill?.Price ?? 0, _ => Item?.Price ?? 0 };
         price = amount == 0 ? "" : Money.Number(amount);
         start = State.Plan.Start == 0 ? "" : Money.Number(State.Plan.Start);
         name = Bill?.Name ?? Item?.Name ?? "";
@@ -101,7 +103,8 @@
     {
         var (typed, amount, left) = (name?.Trim() ?? "", Money.Parse(price) ?? 0, string.IsNullOrWhiteSpace(start) ? 0 : Money.Parse(start));
         nameErr = (IsItem || IsBill) && typed == "";
-        priceErr = amount <= 0;
+        // Savings may be left empty, to stop saving.
+        priceErr = Target.Kind == Editing.Savings ? !string.IsNullOrWhiteSpace(price) && Money.Parse(price) is null or < 0 : amount <= 0;
         startErr = Target.Kind == Editing.Salary && left is null;
         dueErr = IsBill && (due is not { } date || date != firstDue && (Month.Of(date) < Planner.At(0) || Month.Of(date) > Planner.At(1)));
         if (nameErr || priceErr || startErr || dueErr)
@@ -116,6 +119,7 @@
         {
             case Editing.Salary: State.Change(plan with { Salary = amount, Start = left!.Value, StartUnknown = false }); break;
             case Editing.Food: State.Change(plan with { Food = amount }); break;
+            case Editing.Savings: State.Change(plan with { Savings = amount }); break;
             case Editing.Bill: SaveBill(plan, typed, amount, due!.Value); break;
             default:
                 var month = int.Parse(when);
