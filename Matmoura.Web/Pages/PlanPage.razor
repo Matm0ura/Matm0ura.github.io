@@ -24,7 +24,7 @@
     <section>
         <h2>@T.Savings</h2>
         <ul class="list">
-            <li><Entry Shape="@Icon.Pot" Text="@(now.Savings > 0 ? T.AMonth(T.Euro(now.Savings)) : T.AddSavings)" Sub="@(now.Savings > 0 ? T.AYear(T.Euro(now.Savings * 12)) : T.SavingsWhy)" OnClick="() => State.OpenEdit(new(Editing.Savings))" /></li>
+            <li><Entry Shape="@Icon.Pot" Text="@(now.Savings > 0 ? T.InMonth(T.Euro(now.Savings), month) : T.AddSavings)" Sub="@(now.Savings == 0 ? T.SavingsWhy(month) : State.Plan.Salary > 0 ? T.XOfY(T.Percent(now.Savings, State.Plan.Salary), T.SalaryOf(T.Euro(State.Plan.Salary))) : null)" OnClick="() => State.OpenEdit(new(Editing.Savings))" /></li>
         </ul>
     </section>
     <section>

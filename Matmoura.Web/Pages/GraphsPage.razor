@@ -37,21 +37,23 @@
         </div>
         @if (sums[1].Carry > 0) { <p class="note" style="margin-top:12px">@T.CarryNote(State.MonthName(1), T.Euro(sums[1].Carry), State.MonthName(0))</p> }
     </section>
-    @if (now.Savings > 0)
+    @if (sums.Any(s => s.Savings > 0))
     {
+        var salary = State.Plan.Salary;
+        var whole = salary > 0 ? salary : sums.Max(s => s.Savings);
         <section>
             <h2>@T.Savings</h2>
             <ul class="rank">
-                <li>
-                    @if (State.Plan.Salary > 0)
-                    {
-                        <div><span>@T.XOfY(T.Euro(now.Savings), T.SalaryOf(T.Euro(State.Plan.Salary)))</span><b>@T.Percent(now.Savings, State.Plan.Salary)</b></div>
-                        <div class="track whole" aria-hidden="true"><i style="width:@(Math.Min(1, now.Savings / State.Plan.Salary) * 100)%;background:var(--savings)"></i></div>
-                    }
-                    else { <div><span>@T.AMonth(T.Euro(now.Savings))</span></div> }
-                </li>
+                @for (var m = 0; m < 2; m++)
+                {
+                    var saved = sums[m].Savings;
+                    <li>
+                        <div><span>@T.InMonth(T.Euro(saved), State.MonthName(m))</span>@if (salary > 0) { <b>@T.Percent(saved, salary)</b> }</div>
+                        <div class="track whole" aria-hidden="true"><i style="width:@(Math.Min(1, saved / whole) * 100)%;background:var(--savings)"></i></div>
+                    </li>
+                }
             </ul>
-            <p class="note" style="margin-top:12px">@T.AYear(T.Euro(now.Savings * 12))</p>
+            @if (salary > 0) { <p class="note" style="margin-top:12px">@T.SavingsShare(T.Euro(salary))</p> }
         </section>
     }
     @if (costs.Count > 0)

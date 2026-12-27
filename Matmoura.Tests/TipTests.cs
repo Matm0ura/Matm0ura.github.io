@@ -23,25 +23,27 @@ public class TipTests
         Assert.Equal("save", For(plan)!.Key);
         Assert.Null(For(plan with { Hidden = ["save"] }));
         var saving = For(plan)!.Run!(plan);
-        Assert.Equal(200, saving.Savings);
+        Assert.Equal((200, 0), (saving.SavedIn(Dec), saving.SavedIn(Jan)));
         Assert.Null(For(saving));
         Assert.Null(For(plan.With(new Bill { Name = "Savings", Price = 50, Day = 31, From = Dec })));
     }
 
     [Theory]
-    [InlineData(300, "Save €200 a month for now", 200)] // 100 is missing in December
-    [InlineData(100, null, 0)]                          // without savings it fits exactly
-    public void When_savings_are_too_high_less_is_suggested(int savings, string? title, int less)
+    [InlineData(1200, 200, 200, null, 0, 0)]                           // it all fits exactly
+    [InlineData(1200, 300, 0, "Save only €200 in December", 200, 0)]   // 200 is left without savings
+    [InlineData(1200, 0, 450, "Save only €400 in January", 0, 400)]    // the 200 from December help
+    [InlineData(1200, 150, 255, "Save only €250 in January", 150, 250)]
+    [InlineData(1200, 200, 205, "Save only €200 in January", 200, 200)]
+    [InlineData(1005, 100, 0, "Save nothing in December", 0, 0)]
+    [InlineData(1000, 50, 60, "Pause your savings for now", 0, 0)]     // both months need all of it
+    [InlineData(900, 50, 50, "Cut €300 from your plan", 50, 50)]       // savings are not the reason
+    public void When_savings_are_too_high_less_is_suggested(int salary, int dec, int jan, string? title, int lessDec, int lessJan)
     {
-        var plan = new Plan { Month = Dec, Salary = 1200, Food = 200, Savings = savings, Bills = [new Bill { Name = "Rent", Price = 800, Day = 1, From = Dec }] };
-        Assert.Equal(title, For(plan)?.Title);
-        if (title is null) return;
-        Assert.Equal(less, For(plan)!.Run!(plan).Savings);
-
-        var tight = plan with { Salary = 1005 };
-        Assert.Equal("Pause your savings for now", For(tight)!.Title);
-        Assert.Equal(0, For(tight)!.Run!(tight).Savings);
-        Assert.StartsWith("Cut ", For(plan with { Salary = 900 })!.Title);
+        var plan = new Plan { Month = Dec, Salary = salary, Food = 200, Bills = [new Bill { Name = "Rent", Price = 800, Day = 1, From = Dec }] }.Save(Dec, dec).Save(Jan, jan);
+        var tip = For(plan);
+        Assert.Equal(title, tip?.Title);
+        var after = tip?.Run?.Invoke(plan) ?? plan;
+        if (title is not null) Assert.Equal((lessDec, lessJan), (after.SavedIn(Dec), after.SavedIn(Jan)));
     }
 
     [Fact]
@@ -83,11 +85,17 @@ public class TipTests
         {
             var plan = new Plan
             {
-                Month = Dec, Salary = random.Next(5, 40) * 100, Food = random.Next(0, 5) * 100, Savings = random.Next(0, 4) * 75, Start = random.Next(-3, 4) * 50,
+                Month = Dec, Salary = random.Next(5, 40) * 100, Food = random.Next(0, 5) * 100, Start = random.Next(-3, 4) * 50,
                 Bills = Enumerable.Range(0, random.Next(0, 4)).Select(i => new Bill { Name = "Bill " + i, Price = random.Next(10, 900), Day = random.Next(1, 32), From = random.Next(2) == 0 ? Dec : Jan, Once = random.Next(2) == 0 }).ToList(),
                 Items = Enumerable.Range(0, random.Next(0, 5)).Select(i => new Item { Name = "Item " + i, Price = random.Next(10, 1200), When = random.Next(2) == 0 ? Dec : Jan, Bought = random.Next(4) == 0 }).ToList()
-            };
-            if (For(plan) is not { Run: { } run } tip) continue;
+            }.Save(Dec, random.Next(0, 4) * 75).Save(Jan, random.Next(0, 4) * 55);
+            if (For(plan) is not { Run: { } run } tip)
+            {
+                // When saving nothing would help, it must have said so.
+                bool Short(Plan p) => new Planner(p, Today).Sums().Any(s => s.Left < 0);
+                Assert.False(Short(plan) && !Short(plan with { Saved = null }), $"no help in plan {n}");
+                continue;
+            }
             var after = run(plan);
             Assert.All(new Planner(after, Today).Sums(), s => Assert.True(s.Left >= 0, $"{tip.Title} in plan {n}"));
             Assert.NotEqual(tip.Key, For(after)?.Key);

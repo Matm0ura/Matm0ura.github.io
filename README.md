@@ -32,7 +32,7 @@ Unknown addresses must answer with `index.html`. Cloudflare Pages does this by i
 ## Good to know
 
 - **New month.** When a month ends, the money left moves on as the starting amount. Unpaid bills and things not bought yet come along; what is paid or bought stays behind. For groceries the planned amount counts as spent, or more if the receipts say so.
-- **Savings** are an amount for each month, set on the Plan page. They are taken off what is left, but do not count as an expense.
+- **Savings** are set on the Plan page, with a separate amount for each month. They are taken off what is left, but do not count as an expense.
 - **Receipts** are read by Gemini with the user's own key (Settings). The key stays on the device, is sent only to Google, and is never part of a saved copy. Without a key, receipts can be typed in. The model can be chosen in Settings from those Google offers for the key; Automatic uses Google's current Flash model.
 - **Saved copies.** My info → Save a copy writes the plan to a file, and Open a saved copy reads it on another device.
 - **Texts** are in `Matmoura.Shared/Texts.cs`, English and Arabic side by side. Colours are at the top of `Matmoura.Web/wwwroot/app.css`.

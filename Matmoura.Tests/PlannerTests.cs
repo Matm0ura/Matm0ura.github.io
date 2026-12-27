@@ -44,9 +44,46 @@ public class PlannerTests
     }
 
     [Fact]
-    public void Savings_are_put_aside_each_month_and_are_not_spent()
+    public void Each_month_has_its_own_savings()
     {
-        var plan = Example() with { Savings = 200 };
+        var plan = Example().Save(Dec, 200).Save(Jan, 50);
+        var (before, sums) = (new Planner(Example(), Today).Sums(), new Planner(plan, Today).Sums());
+        Assert.Equal((200, before[0].Left - 200, before[0].Spent), (sums[0].Savings, sums[0].Left, sums[0].Spent));
+        Assert.Equal((50, before[1].Left - 250, before[1].Spent), (sums[1].Savings, sums[1].Left, sums[1].Spent));
+
+        // One month is changed or emptied without the other.
+        Assert.Equal((200, 80), Both(plan.Save(Jan, 80)));
+        Assert.Equal((0, 50), Both(plan.Save(Dec, 0)));
+        Assert.Equal((200, 50), Both(plan));
+
+        // In January its own amount counts, and February has none yet.
+        var moved = Planner.MoveTo(plan, Jan);
+        Assert.Equal(Planner.MoveTo(Example(), Jan).Start - 200, moved.Start);
+        Assert.Equal((50, 0), (moved.SavedIn(Jan), moved.SavedIn(Feb)));
+
+        static (decimal, decimal) Both(Plan plan) => (plan.SavedIn(Dec), plan.SavedIn(Jan));
+    }
+
+    [Fact]
+    public void Savings_from_when_they_were_the_same_each_month_stay()
+    {
+        var old = Example().ToJson().Replace("\"salary\":", "\"savings\":200,\"salary\":");
+        var backup = Backup.Write(Example()).Replace("\"salary\":", "\"savings\":200,\"salary\":");
+        Assert.All([Plan.FromJson(old)!, Backup.Read(backup)!], plan =>
+        {
+            Assert.Equal((200, 200, 0), (plan.SavedIn(Dec), plan.SavedIn(Jan), plan.SavedIn(Feb)));
+            Assert.DoesNotContain("savings", plan.ToJson());
+            // Once changed they are not filled in again.
+            var changed = Plan.FromJson(plan.Save(Dec, 0).Save(Jan, 70).ToJson())!;
+            Assert.Equal((0, 70), (changed.SavedIn(Dec), changed.SavedIn(Jan)));
+        });
+        Assert.Null(Plan.FromJson(old.Replace("\"savings\":200", "\"savings\":0"))!.Saved);
+    }
+
+    [Fact]
+    public void Savings_are_put_aside_and_are_not_spent()
+    {
+        var plan = Example().Save(Dec, 200).Save(Jan, 200);
         var sums = new Planner(plan, Today).Sums();
         Assert.Equal((200, 462 - 200, 1138 + 750 + 250), (sums[0].Savings, sums[0].Left, sums[0].Spent));
         Assert.Equal((462 - 200, 2600 + 462 - 1138 - 1020 - 250 - 400), (sums[1].Carry, sums[1].Left));
@@ -260,7 +297,7 @@ public class PlannerTests
     [Fact]
     public void A_plan_survives_saving()
     {
-        var plan = Planner.MoveTo(Example().With(Shopping(Today, 12.34m)), Jan) with { Hidden = ["save"], StartUnknown = true, Savings = 150 };
+        var plan = Planner.MoveTo(Example().With(Shopping(Today, 12.34m)), Jan) with { Hidden = ["save"], StartUnknown = true, Saved = new Dictionary<Month, decimal> { [Dec] = 150, [Jan] = 20.5m } };
         plan = plan with { Bills = [plan.Bills[0] with { Until = Jan, OldPrices = new Dictionary<Month, decimal> { [Dec] = 900.5m } }, .. plan.Bills.Skip(1)] };
         var read = Plan.FromJson(plan.ToJson());
         Assert.Equal(plan.ToJson(), read?.ToJson());
@@ -273,7 +310,7 @@ public class PlannerTests
     public void A_plan_saved_by_an_older_version_still_opens()
     {
         var plan = Plan.FromJson("""{"month":"2026-12","start":0,"startUnknown":false,"salary":2600,"food":0,"bills":[{"id":"a","name":"Rent","price":950,"day":1,"from":"2026-12","once":false,"paid":{"2026-12":"2026-12"}}],"items":[],"receipts":[],"hidden":[],"photos":0}""")!;
-        Assert.Equal((950, 0), (plan.Bills[0].PriceIn(Dec), plan.Savings));
+        Assert.Equal((950, 0), (plan.Bills[0].PriceIn(Dec), plan.SavedIn(Dec)));
     }
 
     [Theory]

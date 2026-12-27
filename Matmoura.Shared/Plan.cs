@@ -23,8 +23,11 @@ public sealed record Plan
     /// <summary>Planned for groceries each month.</summary>
     public decimal Food { get; init; }
 
-    /// <summary>Put aside each month.</summary>
-    public decimal Savings { get; init; }
+    /// <summary>Put aside in each month. Nothing in a month that is missing.</summary>
+    public IReadOnlyDictionary<Month, decimal>? Saved { get; init; }
+
+    /// <summary>One amount for all months, as in older plans. <see cref="FromJson"/> turns it into <see cref="Saved"/>.</summary>
+    [JsonPropertyName("savings")] public decimal? SavedEachMonth { get; init; }
 
     public IReadOnlyList<Bill> Bills { get; init; } = [];
     public IReadOnlyList<Item> Items { get; init; } = [];
@@ -36,15 +39,24 @@ public sealed record Plan
     /// <summary>Receipt photos read with Gemini this month.</summary>
     public int Photos { get; init; }
 
+    public decimal SavedIn(Month month) => Saved is not null && Saved.TryGetValue(month, out var amount) ? amount : 0;
+
     public string ToJson() => JsonSerializer.Serialize(this, PlanJson.Default.Plan);
 
     /// <summary>Null when the text is not a saved plan.</summary>
     public static Plan? FromJson(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
-        try { return JsonSerializer.Deserialize(text, PlanJson.Default.Plan) is { } plan && plan.IsWhole ? plan : null; }
+        try { return JsonSerializer.Deserialize(text, PlanJson.Default.Plan) is { } plan && plan.IsWhole ? plan.WithSavingsByMonth() : null; }
         catch (JsonException) { return null; }
     }
+
+    /// <summary>The two months that were planned with the one amount keep it.</summary>
+    private Plan WithSavingsByMonth() => SavedEachMonth is not { } amount ? this : this with
+    {
+        SavedEachMonth = null,
+        Saved = Saved ?? (amount > 0 ? new Dictionary<Month, decimal> { [Month] = amount, [Month.Add(1)] = amount } : null)
+    };
 
     // A backup file can be edited by hand, so nothing may be missing or out of range.
     private bool IsWhole =>

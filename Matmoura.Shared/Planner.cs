@@ -49,7 +49,8 @@ public sealed class Planner(Plan plan, DateOnly today)
             var buy = ItemsIn(m).Sum(i => i.Price);
             // Groceries count with what was planned, or with what was spent once that is more.
             var food = Math.Max(plan.Food, FoodSpent(m));
-            sums[m] = new MonthSum(carry, bills, buy, food, plan.Savings, plan.Salary + carry - bills - buy - food - plan.Savings);
+            var saved = plan.SavedIn(At(m));
+            sums[m] = new MonthSum(carry, bills, buy, food, saved, plan.Salary + carry - bills - buy - food - saved);
             carry = sums[m].Left;
         }
         return sums;
@@ -137,7 +138,7 @@ public sealed class Planner(Plan plan, DateOnly today)
             var paid = Due(plan, plan.Month, late: true).Where(d => d.IsPaid).Sum(d => d.Price);
             var bought = plan.Items.Where(i => i.Bought && i.When == plan.Month).Sum(i => i.Price);
             var food = Math.Max(plan.Food, plan.Receipts.Where(r => Month.Of(r.Date) == plan.Month).Sum(r => r.Total));
-            return next with { Start = plan.Start + plan.Salary - paid - bought - food - plan.Savings };
+            return next with { Start = plan.Start + plan.Salary - paid - bought - food - plan.SavedIn(plan.Month) };
         }
 
         // The app was not opened for a whole month or longer. Bills from then are taken as paid, and what is left is a
@@ -173,6 +174,14 @@ public static class PlanChanges
     public static Plan With(this Plan plan, Receipt receipt) => plan with { Receipts = Put(plan.Receipts, receipt, r => r.Id == receipt.Id) };
     public static Plan Without(this Plan plan, Item item) => plan with { Items = plan.Items.Where(i => i.Id != item.Id).ToList() };
     public static Plan Without(this Plan plan, Receipt receipt) => plan with { Receipts = plan.Receipts.Where(r => r.Id != receipt.Id).ToList() };
+
+    /// <summary>Puts this much aside in the month, or nothing with 0.</summary>
+    public static Plan Save(this Plan plan, Month month, decimal amount)
+    {
+        var saved = new Dictionary<Month, decimal>(plan.Saved ?? new Dictionary<Month, decimal>());
+        if (amount > 0) saved[month] = amount; else saved.Remove(month);
+        return plan with { Saved = saved };
+    }
 
     private static List<T> Put<T>(IReadOnlyList<T> list, T entry, Func<T, bool> same) =>
         list.Any(same) ? list.Select(x => same(x) ? entry : x).ToList() : [.. list, entry];

@@ -41,10 +41,8 @@ public static partial class Tips
             if (Find(open, i => p => p.Without(i)) is var (dropped, drop))
                 tips.Add(new("drop" + dropped.Id, t.TipDrop(dropped.Name), t.TipDropText(shortMonth, by), t.TipDropGo, t.Dropped(dropped.Name), drop));
 
-            // Rounded down to tens. The savings are taken off in both months, so next month they help twice.
-            var less = Math.Floor((plan.Savings - Math.Max(-sums[0].Left, -sums[1].Left / 2)) / 10) * 10;
-            if (plan.Savings > 0 && less >= 0)
-                tips.Add(new("saveless", less == 0 ? t.TipSaveNone : t.TipSaveLess(t.Euro(less)), t.TipSaveLessText(shortMonth, by), t.TipSaveLessGo, t.SavedLess, p => p with { Savings = less }));
+            if (SaveLess() is var (title, saveLess))
+                tips.Add(new("saveless", title, t.TipSaveLessText(shortMonth, by), t.TipSaveLessGo, t.SavedLess, saveLess));
 
             if (tips.Count == 0) return new Tip(null, t.TipCut(t.Euro(missing)), t.TipCutText);
         }
@@ -57,12 +55,26 @@ public static partial class Tips
             if (open.LastOrDefault(i => i.When == next && i.Price <= sums[0].Left) is { } early)
                 tips.Add(new("early" + early.Id, t.TipMove(early.Name, t.Name(now)), t.TipEarlyText(t.Euro(sums[0].Left), t.Name(now)), t.TipMoveGo, t.Moved(early.Name, t.Name(now)), p => p.With(early with { When = now })));
 
-            var save = Math.Floor(Math.Min(plan.Salary * 0.1m, Math.Min(sums[0].Left, sums[1].Left / 2)) / 10) * 10;
+            // What is put aside this month is missing in the next one too, because less is left over.
+            var save = Math.Floor(Math.Min(plan.Salary * 0.1m, Math.Min(sums[0].Left, sums[1].Left)) / 10) * 10;
             // Some keep their savings as a bill.
-            if (save >= 10 && plan.Savings == 0 && !plan.Bills.Any(b => SavingsName().IsMatch(b.Name)))
-                tips.Add(new("save", t.TipSave(t.Euro(save)), t.TipSaveText(t.Euro(save * 12)), t.TipSaveGo, t.Saved, p => p with { Savings = save }));
+            if (save >= 10 && sums[0].Savings == 0 && !plan.Bills.Any(b => SavingsName().IsMatch(b.Name)))
+                tips.Add(new("save", t.TipSave(t.Euro(save), t.Name(now)), t.TipSaveText, t.TipSaveGo, t.Saved, p => p.Save(now, save)));
         }
         return FirstShown(tips, plan);
+
+        // Less in one month if that is enough, starting with the month that is short, or else none in both.
+        (string, Func<Plan, Plan>)? SaveLess()
+        {
+            foreach (var m in sums[0].Left < 0 ? new[] { 0 } : [1, 0])
+            {
+                var (month, missing) = (planner.At(m), m == 0 ? Math.Max(-sums[0].Left, -sums[1].Left) : -sums[1].Left);
+                var less = Math.Floor((sums[m].Savings - missing) / 10) * 10;
+                if (sums[m].Savings > 0 && less >= 0) return (less == 0 ? t.TipSaveNone(t.Name(month)) : t.TipSaveLess(t.Euro(less), t.Name(month)), p => p.Save(month, less));
+            }
+            Func<Plan, Plan> none = p => p.Save(now, 0).Save(next, 0);
+            return sums.Any(s => s.Savings > 0) && Works(none) ? (t.TipSaveNoneNow, none) : null;
+        }
 
         (Item, Func<Plan, Plan>)? Find(IEnumerable<Item> items, Func<Item, Func<Plan, Plan>> change)
         {
