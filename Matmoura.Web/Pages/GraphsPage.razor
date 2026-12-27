@@ -61,7 +61,7 @@
     /// <summary>The seven biggest; when there are more, the six biggest and the rest as one.</summary>
     private List<Part> Biggest(MonthSum now)
     {
-        var all = Planner.BillsIn(State.Month).Select(d => new Part(d.Bill.Name, "bills", d.Bill.Price))
+        var all = Planner.BillsIn(State.Month).Select(d => new Part(d.Bill.Name, "bills", d.Price))
             .Concat(Planner.ItemsIn(State.Month).Select(i => new Part(i.Name, "buy", i.Price)))
             .Append(new Part(T.Food, "food", now.Food))
             .Where(p => p.Value > 0).OrderByDescending(p => p.Value).ToList();

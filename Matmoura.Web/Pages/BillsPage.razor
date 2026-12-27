@@ -4,7 +4,7 @@
     var all = Planner.BillsIn(State.Month);
     var open = all.Where(d => !d.IsPaid).ToList();
     var paid = all.Where(d => d.IsPaid).ToList();
-    var (sum, done) = (all.Sum(d => d.Bill.Price), paid.Sum(d => d.Bill.Price));
+    var (sum, done) = (all.Sum(d => d.Price), paid.Sum(d => d.Price));
 }
 <Head Label="@T.ToPay(State.MonthName(State.Month))" Value="@T.Euro(sum - done)" Meter="@(sum == 0 ? 0 : done / sum)">
     <Note>@T.PaidOf(T.Euro(done), T.Euro(sum))</Note>
@@ -19,7 +19,7 @@
 @code {
     private RowView View(DueBill due)
     {
-        var (name, price, sub) = (due.Bill.Name, T.Euro(due.Bill.Price), T.DueText(due, Planner));
+        var (name, price, sub) = (due.Bill.Name, T.Euro(due.Price), T.DueText(due, Planner));
         return new($"{due.Bill.Id} {due.Month}", name, sub, price, due.IsPaid, T.IsPaid(name), T.ChangeRow(name, price, sub), Planner.IsSoon(due));
     }
 

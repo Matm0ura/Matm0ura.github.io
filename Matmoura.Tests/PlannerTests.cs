@@ -150,16 +150,101 @@ public class PlannerTests
         Assert.False(endsLater);
     }
 
+    private static Planner With(params Bill[] bills) => new(new Plan { Month = Dec, Salary = 2600, Bills = bills }, Today);
+    private static Planner Change(Planner planner, int month, decimal price, DateOnly date, bool once = false) =>
+        new(planner.Change(planner.BillsIn(month)[0], "Rent", price, date, once), planner.Today);
+    private static (decimal, decimal) Bills(Planner planner) => (planner.Sums()[0].Bills, planner.Sums()[1].Bills);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void A_new_price_does_not_change_what_was_paid(int month)
+    {
+        var planner = With(Monthly("Rent", 950, 1, null, Dec));
+        var changed = Change(planner, month, 1000, month == 0 ? new(2026, 12, 1) : new(2027, 1, 1));
+        Assert.Equal((950, 1000), Bills(changed));
+        Assert.Equal(950, changed.PaidSoFar(0).Bills);
+        Assert.Equal(2600 - 950, Planner.MoveTo(changed.Plan, Jan).Start);
+
+        // Nor does a second one, and a tick taken away by mistake can be put back.
+        changed = Change(changed, 1, 1100, new(2027, 1, 1));
+        Assert.Equal((950, 1100), Bills(changed));
+        changed = new(changed.Pay(changed.BillsIn(0)[0], false), Today);
+        changed = new(changed.Pay(changed.BillsIn(0)[0], true), Today);
+        Assert.Equal((950, 1100), Bills(changed));
+    }
+
+    [Fact]
+    public void A_new_price_counts_for_bills_that_are_still_open()
+    {
+        Assert.Equal((1000, 1000), Bills(Change(With(Monthly("Rent", 950, 1)), 0, 1000, new(2026, 12, 1))));
+
+        // January is paid ahead and December is not.
+        Assert.Equal((1000, 950), Bills(Change(With(Monthly("Rent", 950, 1, null, Jan)), 0, 1000, new(2026, 12, 1))));
+
+        // To correct what was paid, it is marked as not paid first.
+        var planner = With(Monthly("Rent", 905, 1, null, Dec));
+        Assert.Equal((950, 950), Bills(Change(new(planner.Pay(planner.BillsIn(0)[0], false), Today), 0, 950, new(2026, 12, 1))));
+    }
+
+    [Fact]
+    public void A_later_date_does_not_take_back_what_was_paid()
+    {
+        var changed = Change(With(Monthly("Rent", 950, 1, null, Dec)), 0, 950, new(2027, 1, 3));
+        Assert.Equal((950, 950), Bills(changed));
+        Assert.True(changed.BillsIn(0).Single().IsPaid);
+        Assert.Equal(new DateOnly(2027, 1, 3), changed.BillsIn(1).Single().Date);
+
+        // An open bill does move on.
+        Assert.Equal((0, 950), Bills(Change(With(Monthly("Rent", 950, 1)), 0, 950, new(2027, 1, 3))));
+
+        // November was paid late, in December, and December is moved on.
+        var late = Monthly("Rent", 950, 1, new(2026, 11)) with { Paid = new Dictionary<Month, Month> { [new(2026, 11)] = Dec } };
+        Assert.Equal((950, 1000), Bills(Change(With(late), 0, 1000, new(2027, 1, 3))));
+    }
+
+    [Fact]
+    public void Changing_how_often_a_bill_is_due_keeps_what_was_paid()
+    {
+        // The last rent, in January.
+        var last = Change(With(Monthly("Rent", 950, 1, null, Dec)), 1, 500, new(2027, 1, 1), once: true);
+        Assert.Equal((950, 500), Bills(last));
+        Assert.Equal(2, last.Plan.Bills.Select(b => b.Id).Distinct().Count());
+        var feb = new Planner(Planner.MoveTo(Planner.MoveTo(last.Plan, Jan), Feb), new(2027, 2, 1));
+        Assert.DoesNotContain(feb.BillsIn(0), d => d.Month != Jan);
+
+        // A single bill that comes every month from now on.
+        var single = Monthly("Rent", 950, 1, null, Dec) with { Once = true };
+        Assert.Equal((950, 1000), Bills(Change(With(single), 0, 1000, new(2026, 12, 1))));
+        Assert.Equal((950, 1000), Bills(Change(With(single), 0, 1000, new(2027, 1, 1))));
+    }
+
+    [Fact]
+    public void The_payment_of_a_single_bill_is_corrected_and_moves_with_it()
+    {
+        var single = Monthly("Tax", 100, 20, null, Dec) with { Once = true };
+        Assert.Equal((120, 0), Bills(Change(With(single), 0, 120, new(2026, 12, 20), once: true)));
+
+        var moved = Change(With(single), 0, 100, new(2027, 1, 5), once: true);
+        Assert.Equal((0, 100), Bills(moved));
+        Assert.True(moved.BillsIn(1).Single().IsPaid);
+    }
+
     [Fact]
     public void A_plan_survives_saving()
     {
         var plan = Planner.MoveTo(Example().With(Shopping(Today, 12.34m)), Jan) with { Hidden = ["save"], StartUnknown = true };
-        plan = plan with { Bills = [plan.Bills[0] with { Until = Jan }, .. plan.Bills.Skip(1)] };
+        plan = plan with { Bills = [plan.Bills[0] with { Until = Jan, OldPrices = new Dictionary<Month, decimal> { [Dec] = 900.5m } }, .. plan.Bills.Skip(1)] };
         var read = Plan.FromJson(plan.ToJson());
         Assert.Equal(plan.ToJson(), read?.ToJson());
+        Assert.Equal((900.5m, 950), (read!.Bills[0].PriceIn(Dec), read.Bills[0].PriceIn(Jan)));
         Assert.Equal(new Planner(plan, new(2027, 1, 3)).Sums(), new Planner(read!, new(2027, 1, 3)).Sums());
         Assert.Equal(plan.ToJson(), Backup.Read(Backup.Write(plan))?.ToJson());
     }
+
+    [Fact]
+    public void A_plan_saved_before_prices_were_kept_still_opens() =>
+        Assert.Equal(950, Plan.FromJson("""{"month":"2026-12","start":0,"startUnknown":false,"salary":2600,"food":0,"bills":[{"id":"a","name":"Rent","price":950,"day":1,"from":"2026-12","once":false,"paid":{"2026-12":"2026-12"}}],"items":[],"receipts":[],"hidden":[],"photos":0}""")?.Bills[0].PriceIn(Dec));
 
     [Theory]
     [InlineData("")]

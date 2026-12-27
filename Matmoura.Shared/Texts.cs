@@ -173,6 +173,9 @@ public sealed class Texts(bool arabic)
     public string Added(string name) => F($"Added {name}", $"تمت إضافة {name}");
     public string Deleted(string name) => F($"Deleted {name}", $"تم حذف {name}");
     public string Ends(string name, string month) => F($"{name} is paid for {month} and stops after that", $"{name} مدفوعة في {month} وتتوقف بعده");
+    public string PaidStays(string x, string month) => F(
+        $"{x} is already paid for {month} and stays that way. A new amount counts for the bills after it. To correct {month}, mark it as not paid first.",
+        $"دُفع {x} عن {month} ويبقى كما هو. يُحسب المبلغ الجديد للفواتير التالية. لتصحيح {month}، ألغِ علامة الدفع أولاً.");
     public string[] BillNames => arabic
         ? ["الإيجار", "الهاتف", "الإنترنت", "الكهرباء", "التأمين", "النادي الرياضي"]
         : ["Rent", "Phone", "Internet", "Electricity", "Insurance", "Gym"];

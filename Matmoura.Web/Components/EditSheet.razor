@@ -23,6 +23,7 @@
             <label for="price">@(Target.Kind switch { Editing.Salary => T.AfterTax, Editing.Food => T.EachMonth, Editing.Bill => T.Amount, _ => T.Price })</label>
             <div class="money"><span aria-hidden="true">€</span><input id="price" @bind="price" inputmode="decimal" autocomplete="off" placeholder="0" /></div>
             @if (priceErr) { <p class="err" role="alert">@T.PriceErr</p> }
+            @if (Target.Bill is { IsPaid: true } paid && often == "month") { <p class="small" style="margin-top:6px">@T.PaidStays(T.Euro(paid.Price), T.Name(paid.Month))</p> }
         </div>
         @if (Target.Kind == Editing.Salary)
         {
@@ -92,8 +93,7 @@
         if (Target.Bill is { } shown)
         {
             often = shown.Bill.Once ? "once" : "month";
-            // A late monthly bill is changed from this month on. A late single one keeps its date unless it gets a new one.
-            due = firstDue = shown.Bill.Once || shown.Month > Planner.At(0) ? shown.Date : Planner.At(0).Day(shown.Bill.Day);
+            due = firstDue = Planner.ChangesAt(shown);
         }
     }
 
@@ -128,11 +128,7 @@
     private void SaveBill(Plan plan, string typed, decimal amount, DateOnly date)
     {
         var (month, once, now) = (Month.Of(date), often == "once", Planner.At(0));
-        if (Bill is { } bill)
-        {
-            var from = once || bill.Once || month != Month.Of(firstDue!.Value) ? month : bill.From;
-            State.Change(plan.With(bill with { Name = typed, Price = amount, Day = date.Day, Once = once, From = from, Until = null }));
-        }
+        if (Target.Bill is { } shown) State.Change(Planner.Change(shown, typed, amount, date, once));
         else
         {
             // A date that has passed is taken as already paid, not as late.

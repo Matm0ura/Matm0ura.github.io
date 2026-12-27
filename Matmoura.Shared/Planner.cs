@@ -11,6 +11,7 @@ public sealed record DueBill(Bill Bill, Month Month)
 {
     public DateOnly Date => Month.Day(Bill.Day);
     public bool IsPaid => Bill.Paid.ContainsKey(Month);
+    public decimal Price => Bill.PriceIn(Month);
 }
 
 /// <summary>
@@ -43,7 +44,7 @@ public sealed class Planner(Plan plan, DateOnly today)
         var carry = plan.Month == At(0) ? plan.Start : 0;
         for (var m = 0; m < sums.Length; m++)
         {
-            var bills = BillsIn(m).Sum(d => d.Bill.Price);
+            var bills = BillsIn(m).Sum(d => d.Price);
             var buy = ItemsIn(m).Sum(i => i.Price);
             // Groceries count with what was planned, or with what was spent once that is more.
             var food = Math.Max(plan.Food, FoodSpent(m));
@@ -54,7 +55,7 @@ public sealed class Planner(Plan plan, DateOnly today)
     }
 
     public (decimal Bills, decimal Buy, decimal Food) PaidSoFar(int month) => (
-        BillsIn(month).Where(d => d.IsPaid).Sum(d => d.Bill.Price),
+        BillsIn(month).Where(d => d.IsPaid).Sum(d => d.Price),
         ItemsIn(month).Where(i => i.Bought).Sum(i => i.Price),
         FoodSpent(month));
 
@@ -68,6 +69,35 @@ public sealed class Planner(Plan plan, DateOnly today)
         var months = new Dictionary<Month, Month>(due.Bill.Paid);
         if (paid) months[due.Month] = At(0); else months.Remove(due.Month);
         return plan.With(due.Bill with { Paid = months });
+    }
+
+    /// <summary>
+    /// The date a bill is changed at. A late monthly bill is changed from this month on. A late single one keeps its
+    /// date unless it gets a new one.
+    /// </summary>
+    public DateOnly ChangesAt(DueBill due) => due.Bill.Once || due.Month > At(0) ? due.Date : At(0).Day(due.Bill.Day);
+
+    /// <summary>
+    /// Changes a bill, but not what was already paid, because that money is gone: a new price counts for the months still
+    /// open. A single bill has no other months, so there the payment itself is corrected and moves along.
+    /// </summary>
+    public Plan Change(DueBill due, string name, decimal price, DateOnly date, bool once)
+    {
+        var (old, month, shown, now) = (due.Bill, Month.Of(date), Month.Of(ChangesAt(due)), At(0));
+        // When the month shown is paid, a date after it is only about the ones to come.
+        var goesOn = !once && !old.Once && (month == shown || month > shown && old.Paid.ContainsKey(shown));
+        var bill = old with { Name = name, Price = price, Day = date.Day, Once = once, From = goesOn ? old.From : month, Until = null, OldPrices = null };
+
+        if (once && old.Once)
+            return plan.With(bill with { Paid = old.Paid.Where(p => p.Key == old.From).ToDictionary(_ => month, p => p.Value) });
+
+        var paid = old.Paid.Where(p => once ? p.Key == month : p.Key >= bill.From).ToDictionary();
+        // The bill no longer has these months. If they count in the months planned here, they stay as single bills.
+        var apart = old.Paid.Where(p => !paid.ContainsKey(p.Key) && (p.Key >= now || p.Value >= now)).Select(p =>
+            new Bill { Name = old.Name, Price = old.PriceIn(p.Key), Day = old.Day, From = p.Key, Once = true, Paid = new Dictionary<Month, Month> { [p.Key] = p.Value } });
+        var prices = once ? null : price == old.Price ? old.OldPrices : paid.Keys.ToDictionary(m => m, old.PriceIn);
+        var changed = plan.With(bill with { Paid = paid, OldPrices = prices });
+        return changed with { Bills = [.. changed.Bills, .. apart] };
     }
 
     /// <summary>
@@ -101,7 +131,7 @@ public sealed class Planner(Plan plan, DateOnly today)
         };
         if (months == 1)
         {
-            var paid = Due(plan, plan.Month, late: true).Where(d => d.IsPaid).Sum(d => d.Bill.Price);
+            var paid = Due(plan, plan.Month, late: true).Where(d => d.IsPaid).Sum(d => d.Price);
             var bought = plan.Items.Where(i => i.Bought && i.When == plan.Month).Sum(i => i.Price);
             var food = Math.Max(plan.Food, plan.Receipts.Where(r => Month.Of(r.Date) == plan.Month).Sum(r => r.Total));
             return next with { Start = plan.Start + plan.Salary - paid - bought - food };

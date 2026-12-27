@@ -70,6 +70,11 @@ public sealed record Bill
     /// <summary>The months it was paid for, each with the month in which that happened.</summary>
     public IReadOnlyDictionary<Month, Month> Paid { get; init; } = new Dictionary<Month, Month>();
 
+    /// <summary>What it was in months paid before <see cref="Price"/> changed. Null when it never did, as in older plans.</summary>
+    public IReadOnlyDictionary<Month, decimal>? OldPrices { get; init; }
+
+    public decimal PriceIn(Month month) => OldPrices is not null && OldPrices.TryGetValue(month, out var old) ? old : Price;
+
     internal static string NewId() => Guid.NewGuid().ToString("N");
 }
 
