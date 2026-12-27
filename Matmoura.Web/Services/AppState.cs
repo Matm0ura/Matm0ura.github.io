@@ -29,7 +29,7 @@ public sealed class AppState(IJSInProcessRuntime js)
 {
     private const string PlanKey = "matmoura.plan", OldPlanKey = "matmoura.plan.unreadable", ProfileKey = "matmoura.me";
     // The same names as in NxtTask and NxtWeek.
-    private const string LanguageKey = "nxt.language", LookKey = "nxt.theme", GeminiKey = "nxt.ai.key";
+    private const string LanguageKey = "nxt.language", LookKey = "nxt.theme", GeminiKey = "nxt.ai.key", ModelKey = "nxt.ai.model";
     private static readonly TimeSpan ToastTime = TimeSpan.FromSeconds(7);
 
     private string? _saved;
@@ -43,6 +43,9 @@ public sealed class AppState(IJSInProcessRuntime js)
     public Profile Me { get; private set; } = new();
     public string Look { get; private set; } = "system";
     public string Key { get; private set; } = "";
+
+    /// <summary>The Gemini model that reads receipts. Empty for the automatic choice.</summary>
+    public string Model { get; private set; } = "";
 
     /// <summary>The month on the screen: 0 is this one, 1 is the next.</summary>
     public int Month { get; private set; }
@@ -66,6 +69,7 @@ public sealed class AppState(IJSInProcessRuntime js)
         js.InvokeVoid("matmoura.setLanguage", T.Code);
         Look = Read(LookKey) is "light" or "dark" ? Read(LookKey)! : "system";
         Key = Read(GeminiKey) ?? "";
+        Model = Read(ModelKey) ?? "";
         Me = ReadProfile();
         _saved = Read(PlanKey);
         var plan = Plan.FromJson(_saved);
@@ -165,6 +169,13 @@ public sealed class AppState(IJSInProcessRuntime js)
         if (!Write(GeminiKey, key)) return;
         Key = key;
         Say(key == "" ? T.KeyGone : T.KeySaved);
+    }
+
+    public void SetModel(string model)
+    {
+        if (!Write(ModelKey, model)) return;
+        Model = model;
+        Changed?.Invoke();
     }
 
     public void SetMe(Profile me)

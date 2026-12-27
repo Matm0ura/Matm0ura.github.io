@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 
 namespace Matmoura.Shared;
 
-public enum ReceiptProblem { NoKey, BadKey, Quota, Offline, BadImage, Empty, Failed }
+public enum ReceiptProblem { NoKey, BadKey, NoModel, Quota, Offline, BadImage, Empty, Failed }
 
 public sealed class ReceiptException(ReceiptProblem problem, Exception? inner = null) : Exception($"The receipt could not be read: {problem}.", inner)
 {
@@ -17,13 +17,16 @@ public sealed class ReceiptException(ReceiptProblem problem, Exception? inner = 
 /// <summary>What was found on a receipt, for the user to check. <see cref="Date"/> is null when none was found.</summary>
 public sealed record ReadReceipt(string Store, DateOnly? Date, decimal? Total, IReadOnlyList<Line> Lines);
 
+/// <summary>A Gemini model the user can choose. <paramref name="Id"/> is what Google calls it in requests.</summary>
+public sealed record GeminiModel(string Id, string Name);
+
 /// <summary>Reads a photo of a receipt with the user's own Gemini key.</summary>
 public sealed partial class ReceiptReader(HttpClient http)
 {
-    private const string Url = "https://generativelanguage.googleapis.com/v1beta/models/";
+    private const string Url = "https://generativelanguage.googleapis.com/v1beta/models";
 
-    /// <summary>Google's names for its current models. The second one answers when the first cannot.</summary>
-    private static readonly string[] Models = ["gemini-flash-latest", "gemini-flash-lite-latest"];
+    /// <summary>Used when no model is chosen: Google's names for its current ones. The second one answers when the first cannot.</summary>
+    private static readonly string[] Automatic = ["gemini-flash-latest", "gemini-flash-lite-latest"];
 
     private const string Prompt = """
         The image is a photo or screenshot of a shop receipt, most likely German. List what was bought.
@@ -50,9 +53,28 @@ public sealed partial class ReceiptReader(HttpClient http)
     /// <summary>Whether the text could be a key at all. Google decides whether it works.</summary>
     public static bool LooksLikeKey(string text) => KeyShape().IsMatch(text);
 
-    /// <param name="jpeg">The photo, base64-encoded.</param>
+    /// <summary>The models this key can read receipts with, in Google's order.</summary>
     /// <exception cref="ReceiptException"/>
-    public async Task<ReadReceipt> ReadAsync(string key, string jpeg, CancellationToken cancel = default)
+    public async Task<IReadOnlyList<GeminiModel>> ModelsAsync(string key, CancellationToken cancel = default)
+    {
+        var reply = await SendAsync(HttpMethod.Get, "?pageSize=1000", key, null, cancel);
+        try
+        {
+            var models = (JsonNode.Parse(reply)?["models"]?.AsArray() ?? [])
+                .Where(m => m?["supportedGenerationMethods"]?.AsArray().Any(method => method?.GetValue<string>() == "generateContent") is true)
+                .Select(m => (Id: ModelName().Match(m!["name"]?.GetValue<string>() ?? "").Groups[1].Value, Name: m["displayName"]?.GetValue<string>()))
+                .Where(m => m.Id != "" && !OtherWork().IsMatch(m.Id))
+                .Select(m => new GeminiModel(m.Id, string.IsNullOrWhiteSpace(m.Name) ? m.Id : m.Name)).DistinctBy(m => m.Id).ToList();
+            // Google gives some models the same name.
+            return models.Select(m => models.Count(other => other.Name == m.Name) > 1 ? m with { Name = $"{m.Name} ({m.Id})" } : m).ToList();
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { throw new ReceiptException(ReceiptProblem.Failed, e); }
+    }
+
+    /// <param name="jpeg">The photo, base64-encoded.</param>
+    /// <param name="model">The <see cref="GeminiModel.Id"/> of the chosen model. Only that one is asked. Empty for Google's current one.</param>
+    /// <exception cref="ReceiptException"/>
+    public async Task<ReadReceipt> ReadAsync(string key, string jpeg, string model = "", CancellationToken cancel = default)
     {
         var body = new JsonObject
         {
@@ -66,9 +88,9 @@ public sealed partial class ReceiptReader(HttpClient http)
         }.ToJsonString();
 
         ReceiptException? first = null;
-        foreach (var model in Models)
+        foreach (var name in model == "" ? Automatic : [model])
         {
-            try { return Tidy(await AskAsync(model, key, body, cancel)); }
+            try { return Tidy(TextOf(await SendAsync(HttpMethod.Post, $"/{Uri.EscapeDataString(name)}:generateContent", key, body, cancel))); }
             catch (ReceiptException e)
             {
                 first ??= e;
@@ -78,20 +100,19 @@ public sealed partial class ReceiptReader(HttpClient http)
         throw first!;
     }
 
-    private async Task<string> AskAsync(string model, string key, string body, CancellationToken cancel)
+    private async Task<string> SendAsync(HttpMethod method, string path, string key, string? body, CancellationToken cancel)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{Url}{model}:generateContent")
-        {
-            Content = new StringContent(body, Encoding.UTF8, new MediaTypeHeaderValue("application/json"))
-        };
+        using var request = new HttpRequestMessage(method, Url + path);
+        if (body is not null) request.Content = new StringContent(body, Encoding.UTF8, new MediaTypeHeaderValue("application/json"));
         request.Headers.Add("x-goog-api-key", key);
         try
         {
             using var response = await http.SendAsync(request, cancel);
             var reply = await response.Content.ReadAsStringAsync(cancel);
-            if (response.IsSuccessStatusCode) return TextOf(reply);
+            if (response.IsSuccessStatusCode) return reply;
             throw new ReceiptException(
                 response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden || BadKey().IsMatch(reply) ? ReceiptProblem.BadKey
+                : response.StatusCode == HttpStatusCode.NotFound ? ReceiptProblem.NoModel
                 : response.StatusCode == HttpStatusCode.TooManyRequests ? ReceiptProblem.Quota
                 : ReceiptProblem.Failed);
         }
@@ -143,6 +164,13 @@ public sealed partial class ReceiptReader(HttpClient http)
 
     [GeneratedRegex(@"^[A-Za-z0-9_.-]{20,200}$")]
     private static partial Regex KeyShape();
+
+    [GeneratedRegex("^models/(gemini-[a-z0-9.-]+)$")]
+    private static partial Regex ModelName();
+
+    /// <summary>Models that speak, draw, film, control or sort things, and do not answer a photo with text.</summary>
+    [GeneratedRegex("tts|audio|live|transcribe|translate|image|banana|omni|embedding|robotics|computer-use|decision")]
+    private static partial Regex OtherWork();
 
     [GeneratedRegex("API_KEY_INVALID|API key (not valid|expired)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex BadKey();

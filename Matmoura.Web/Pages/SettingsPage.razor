@@ -1,5 +1,6 @@
 @page "/settings"
 @inherits AppComponent
+@inject ReceiptReader Reader
 
 <div class="body">
     <Choice Name="language" Title="@T.Language" Choices='[("en", "English"), ("ar", "العربية")]' Value="@T.Code" OnPick="State.SetLanguage" />
@@ -7,9 +8,21 @@
     <div class="field box">
         <label for="geminiKey">@T.KeyLabel</label>
         <input id="geminiKey" type="password" dir="ltr" value="@State.Key" placeholder="@T.KeyPaste" autocomplete="off" spellcheck="false" @onchange="SaveKey" />
-        @if (badKey) { <p class="err" role="alert">@T.KeyBad</p> }
+        @if (badKey || problem == ReceiptProblem.BadKey) { <p class="err" role="alert">@(badKey ? T.KeyBad : T.KeyRefused)</p> }
         <p class="small" style="margin-top:8px">@T.KeyWhy</p>
         <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">@T.KeyGet</a>
+    </div>
+    <div class="field box">
+        <label for="geminiModel">@T.ModelLabel</label>
+        @* A new one when the models arrive: the browser forgets the choice when its option is replaced. *@
+        <select @key="models is null" id="geminiModel" value="@State.Model" disabled="@(State.Key == "")" @onchange='e => State.SetModel(e.Value as string ?? "")'>
+            <option value="">@T.ModelAuto</option>
+            @foreach (var model in models ?? []) { <option @key="model.Id" value="@model.Id">@model.Name</option> }
+            @if (!IsListed) { <option value="@State.Model">@State.Model</option> }
+        </select>
+        @if (models is not null && !IsListed) { <p class="err" role="alert">@T.ModelGone</p> }
+        else if (problem is not (null or ReceiptProblem.BadKey)) { <p class="err" role="alert">@T.ModelsOffline</p> }
+        <p class="small" style="margin-top:8px" role="status">@(State.Key == "" ? T.ModelNeedsKey : loading is not null ? T.ModelsLoading : T.ModelNote)</p>
     </div>
     <ul class="list">
         <li><Entry Shape="@Icon.Person" Text="@T.Me" Href="me" /></li>
@@ -19,12 +32,45 @@
 
 @code {
     private bool badKey;
+    private IReadOnlyList<GeminiModel>? models; // null until Google has answered
+    private ReceiptProblem? problem;
+    private CancellationTokenSource? loading;
+
+    private bool IsListed => State.Model == "" || models?.Any(m => m.Id == State.Model) is true;
+
+    protected override Task OnInitializedAsync() => LoadModels();
+
+    /// <summary>Asks Google each time, because the models change often and depend on the key.</summary>
+    private async Task LoadModels()
+    {
+        loading?.Cancel();
+        (models, problem, loading) = (null, null, null);
+        if (State.Key == "") return;
+        var mine = loading = new CancellationTokenSource();
+        try
+        {
+            var found = await Reader.ModelsAsync(State.Key, mine.Token);
+            if (!mine.IsCancellationRequested) models = found;
+        }
+        catch (OperationCanceledException) when (mine.IsCancellationRequested) { }
+        catch (ReceiptException e) when (!mine.IsCancellationRequested) { problem = e.Problem; }
+        catch (ReceiptException) { }
+        if (loading == mine) loading = null;
+    }
+
+    public override void Dispose()
+    {
+        loading?.Cancel();
+        base.Dispose();
+    }
 
     /// <summary>Saved when the field is left, like the other settings.</summary>
-    private void SaveKey(ChangeEventArgs e)
+    private async Task SaveKey(ChangeEventArgs e)
     {
         var key = (e.Value as string ?? "").Trim();
         badKey = key != "" && !ReceiptReader.LooksLikeKey(key);
-        if (!badKey && key != State.Key) State.SetKey(key);
+        if (badKey || key == State.Key) return;
+        State.SetKey(key);
+        await LoadModels();
     }
 }

@@ -20,7 +20,7 @@
             {
                 <div role="alert">
                     <p class="err">@T.Problem(p)</p>
-                    @if (p is ReceiptProblem.NoKey or ReceiptProblem.BadKey) { <a class="link" href="settings" @onclick="() => dialog!.Close()">@T.ToSettings</a> }
+                    @if (p is ReceiptProblem.NoKey or ReceiptProblem.BadKey or ReceiptProblem.NoModel or ReceiptProblem.Quota) { <a class="link" href="settings" @onclick="() => dialog!.Close()">@T.ToSettings</a> }
                 </div>
             }
             <div class="pick">
@@ -133,7 +133,7 @@
             if (photo == "") throw new ReceiptException(ReceiptProblem.BadImage);
             picture = photo;
             StateHasChanged();
-            var found = await Reader.ReadAsync(State.Key, photo[(photo.IndexOf(',') + 1)..], mine.Token);
+            var found = await Reader.ReadAsync(State.Key, photo[(photo.IndexOf(',') + 1)..], State.Model, mine.Token);
             State.CountPhoto();
             if (mine.IsCancellationRequested) return;
             var counts = found.Date is { } date && Month.Of(date) == Planner.At(0) && date <= Planner.Today;

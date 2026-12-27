@@ -258,7 +258,8 @@ public sealed class Texts(bool arabic)
     {
         ReceiptProblem.NoKey => L("Add your Gemini key in Settings first. Then photos can be read.", "أضف مفتاح Gemini في الإعدادات أولاً، ثم يمكن قراءة الصور."),
         ReceiptProblem.BadKey => L("Your Gemini key does not work. Check it in Settings.", "مفتاح Gemini لا يعمل. تحقق منه في الإعدادات."),
-        ReceiptProblem.Quota => L("You have reached the Gemini limit for now. Wait a little, or type the receipt in.", "وصلت إلى حد الاستخدام في Gemini حالياً. انتظر قليلاً، أو اكتب الإيصال يدوياً."),
+        ReceiptProblem.NoModel => L("Your key cannot use this Gemini model. Choose another one in Settings.", "لا يمكن لمفتاحك استخدام نموذج Gemini هذا. اختر نموذجاً آخر في الإعدادات."),
+        ReceiptProblem.Quota => L("You have reached the limit for this Gemini model. Wait a little, choose another model in Settings, or type the receipt in.", "وصلت إلى حد الاستخدام لنموذج Gemini هذا. انتظر قليلاً، أو اختر نموذجاً آخر في الإعدادات، أو اكتب الإيصال يدوياً."),
         ReceiptProblem.Offline => L("Gemini cannot be reached. Check your internet connection, or type the receipt in.", "تعذّر الوصول إلى Gemini. تحقق من الإنترنت، أو اكتب الإيصال يدوياً."),
         ReceiptProblem.BadImage => L("This file cannot be read. Use a JPG or PNG photo.", "لا يمكن قراءة هذا الملف. استخدم صورة JPG أو PNG."),
         ReceiptProblem.Empty => L("No products found. Take the photo closer and with more light, or type the receipt in.", "لم نجد أي منتجات. صوّر من مسافة أقرب وبضوء أقوى، أو اكتب الإيصال يدوياً."),
@@ -273,7 +274,15 @@ public sealed class Texts(bool arabic)
     public string KeyWhy => L("Gemini reads your receipt photos with your own key. The key is saved on this device only.", "يقرأ Gemini صور إيصالاتك بمفتاحك الخاص. يُحفظ المفتاح على هذا الجهاز فقط.");
     public string KeySaved => L("Key saved", "تم حفظ المفتاح");
     public string KeyGone => L("Key removed", "تمت إزالة المفتاح");
+    public string KeyRefused => L("Google does not accept this key.", "لا تقبل Google هذا المفتاح.");
     public string KeyBad => L("This does not look like a Gemini key.", "هذا لا يبدو كمفتاح Gemini.");
+    public string ModelLabel => L("Gemini model", "نموذج Gemini");
+    public string ModelAuto => L("Automatic", "اختيار تلقائي");
+    public string ModelNote => L("Automatic uses Google's current Flash model. Some other models only work with a paid Google plan.", "الاختيار التلقائي يستخدم نموذج Flash الحالي من Google. بعض النماذج الأخرى تعمل فقط مع اشتراك مدفوع لدى Google.");
+    public string ModelGone => L("Your key cannot use this model any more. Choose another one.", "لم يعد بإمكان مفتاحك استخدام هذا النموذج. اختر نموذجاً آخر.");
+    public string ModelsLoading => L("Loading the models", "جارٍ تحميل النماذج");
+    public string ModelNeedsKey => L("Add your key first. Then you can choose a model.", "أضف مفتاحك أولاً، ثم يمكنك اختيار نموذج.");
+    public string ModelsOffline => L("The models could not be loaded. Check your internet connection and open Settings again.", "تعذّر تحميل النماذج. تحقق من الإنترنت وافتح الإعدادات مرة أخرى.");
     public string Usage => L("Gemini usage", "استخدام Gemini");
     public string PhotosUsed(int n) => n == 0 ? L("No photos this month", "لا صور هذا الشهر")
         : arabic ? ArCount(n, "صورة واحدة", "صورتان", "صور", "صورة") + " هذا الشهر" : n == 1 ? "1 photo this month" : $"{n} photos this month";
