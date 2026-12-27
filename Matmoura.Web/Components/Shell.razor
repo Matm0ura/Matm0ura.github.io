@@ -1,0 +1,140 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AppState State
+@inject NavigationManager Nav
+@inject IJSInProcessRuntime Js
+
+@* The frame around every page: the bar on top, the add button and message, the glass bar at the bottom, and the sheets. *@
+<div class="frame">
+    <main id="main">
+        <div class="top">
+            @if (IsSub)
+            {
+                <button type="button" class="round" aria-label="@T.Back" @onclick="GoBack"><Icon Shape="@Icon.Back" Flips /></button>
+                <h1>@(page switch { "me" => T.Me, "settings" => T.Settings, "about" => T.About, _ => T.App })</h1>
+            }
+            else
+            {
+                <button type="button" class="round" aria-haspopup="dialog" aria-label="@T.Menu" @onclick="() => menuOpen = true">
+                    @if (State.Me.Photo != "") { <img src="@State.Me.Photo" alt="" /> } else { <Icon Shape="@Icon.Person" /> }
+                </button>
+                <div class="months" role="group" aria-label="@T.MonthLabel">
+                    @for (var i = 0; i < 2; i++)
+                    {
+                        var month = i;
+                        <button type="button" aria-pressed="@(State.Month == month ? "true" : "false")" @onclick="() => State.ShowMonth(month)">
+                            @State.MonthName(month)
+                            @if (page == "bills" && Soon(month) > 0) { <i class="dot"></i><span class="sr">@T.DotOne</span> }
+                        </button>
+                    }
+                </div>
+                <button type="button" class="round" aria-haspopup="dialog" aria-label="@T.MiniLabel(State.MonthName(State.Month), T.Euro(now.Left))" @onclick="() => leftOpen = true">
+                    <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true" style="rotate:-90deg">
+                        <circle cx="17" cy="17" r="14" style="stroke:var(--line)" />
+                        <circle cx="17" cy="17" r="14" style="stroke:var(--@(now.Left < 0 ? "red" : "left"))" stroke-dasharray="@(LeftPart * Around) @Around" />
+                    </svg>
+                </button>
+            }
+        </div>
+        @Body
+    </main>
+
+    <div class="float">
+        <div>
+            @if (AddLabel is not null) { <button type="button" id="add" @onclick="Add"><Icon Shape="@Icon.Plus" /><span>@AddLabel</span></button> }
+            <div role="status">
+                @if (State.Toast is not null)
+                {
+                    <div id="toast"><span>@State.Toast</span>@if (State.ToastUndo is { } undo) { <button type="button" @onclick="undo">@T.Undo</button> }</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <nav aria-label="@T.Pages">
+        @foreach (var (path, shape, name) in new[] { ("", Icon.Plan, T.Plan), ("bills", Icon.Bill, T.Bills), ("groceries", Icon.Cart, T.Food), ("graphs", Icon.Graph, T.Graphs) })
+        {
+            <a href="@(path == "" ? "." : path)" aria-current="@(page == path ? "page" : null)">
+                <span><Icon Shape="@shape" />@if (path == "bills" && Soon(0) + Soon(1) > 0) { <i class="dot"></i> }</span>
+                <span>@name</span>
+                @if (path == "bills" && Soon(0) + Soon(1) is > 0 and var soon) { <span class="sr">@T.DotAll(soon)</span> }
+            </a>
+        }
+    </nav>
+</div>
+
+@if (menuOpen)
+{
+    <Dialog @ref="menu" Class="pop" Label="@T.Menu" OnClosed="() => menuOpen = false">
+        <div class="who"><Face /><strong>@(State.Me.Name == "" ? T.App : State.Me.Name)</strong></div>
+        <Entry Shape="@Icon.Person" Text="@T.Me" Href="me" OnClick="() => menu!.Close()" Plain />
+        <Entry Shape="@Icon.Sliders" Text="@T.Settings" Href="settings" OnClick="() => menu!.Close()" Plain />
+        <Entry Shape="@Icon.Info" Text="@T.About" Href="about" OnClick="() => menu!.Close()" Plain />
+    </Dialog>
+}
+@if (leftOpen) { <LeftPanel OnClosed="() => leftOpen = false" /> }
+@if (State.Edit is { } edit) { <EditSheet @key="edit" Target="edit" /> }
+@if (State.ReceiptOpen) { <ReceiptSheet /> }
+
+@code {
+    private const double Around = 2 * Math.PI * 14;
+
+    private string page = "";
+    private readonly Stack<string> trail = new(); // the pages Back leads to
+    private bool menuOpen, leftOpen;
+    private Dialog? menu;
+    private MonthSum now = null!;
+
+    private Texts T => State.T;
+    private bool IsSub => page is not ("" or "bills" or "groceries" or "graphs");
+    private int Soon(int month) => State.Planner.BillsIn(month).Count(State.Planner.IsSoon);
+
+    private double LeftPart => now.Left < 0 ? 1 : State.Plan.Salary + now.Carry is > 0 and var has ? (double)(now.Left / has) : 0;
+
+    private string? AddLabel => page switch { "" => T.AddItem, "bills" => T.AddBill, "groceries" => T.AddReceipt, _ => null };
+
+    private void Add()
+    {
+        if (page == "groceries") State.OpenReceipts();
+        else State.OpenEdit(new(page == "bills" ? Editing.Bill : Editing.Item));
+    }
+
+    protected override void OnInitialized()
+    {
+        page = Path();
+        Refresh();
+        State.Changed += OnChanged;
+        Nav.LocationChanged += OnMoved;
+    }
+
+    private void Refresh() => now = State.Planner.Sums()[State.Month];
+
+    private void OnChanged() => InvokeAsync(() =>
+    {
+        Refresh();
+        StateHasChanged();
+    });
+
+    private string Path() => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].TrimEnd('/');
+
+    private void OnMoved(object? sender, LocationChangedEventArgs e)
+    {
+        var from = page;
+        page = Path();
+        if (page == from) return;
+        if (!IsSub) trail.Clear();
+        else if (trail.TryPeek(out var last) && last == page) trail.Pop();
+        else trail.Push(from);
+        State.HideToast();
+        Js.InvokeVoid("matmoura.toTop");
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void GoBack() => Nav.NavigateTo(trail.TryPeek(out var last) && last != "" ? last : ".");
+
+    public void Dispose()
+    {
+        State.Changed -= OnChanged;
+        Nav.LocationChanged -= OnMoved;
+    }
+}

@@ -1,0 +1,30 @@
+@typeparam TRow
+
+@* A titled group of lines: a round tick, the name with a small line under it, and the amount. *@
+@if (List.Count > 0)
+{
+    <h3 class="@(Urgent ? "now" : null)">@Title</h3>
+    <ul>
+        @foreach (var row in List)
+        {
+            var view = View(row);
+            <li @key="view.Id" class="row @(view.Done ? "done" : null)">
+                <button type="button" class="tick" aria-pressed="@(view.Done ? "true" : "false")" aria-label="@view.TickLabel" @onclick="() => OnTick.InvokeAsync(row)"><span><Icon Shape="@Icon.Check" /></span></button>
+                <button type="button" class="open" aria-label="@view.OpenLabel" @onclick="() => OnOpen.InvokeAsync(row)">
+                    <span><strong>@view.Name</strong><small class="@(view.Late ? "late" : null)">@view.Sub</small></span>
+                    <b>@view.Price</b>
+                    <Icon Shape="@Icon.Next" Flips />
+                </button>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<TRow> List { get; set; } = [];
+    [Parameter, EditorRequired] public Func<TRow, RowView> View { get; set; } = null!;
+    [Parameter] public EventCallback<TRow> OnTick { get; set; }
+    [Parameter] public EventCallback<TRow> OnOpen { get; set; }
+    [Parameter] public bool Urgent { get; set; }
+}

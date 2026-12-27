@@ -1,0 +1,28 @@
+@inject IJSInProcessRuntime Js
+
+@* On the screen for as long as it is open. Whatever closes it (a button, a tap outside, Escape, Android's Back) ends in OnClosed, maybe twice. *@
+<dialog @ref="box" class="@Class" aria-labelledby="@TitleId" aria-label="@Label" @onclose="OnClosed">@ChildContent</dialog>
+
+@code {
+    [Parameter] public string Class { get; set; } = "sheet";
+    [Parameter] public string? TitleId { get; set; }
+    [Parameter] public string? Label { get; set; }
+    /// <summary>The field to start in. Without one the keyboard stays away until a field is tapped.</summary>
+    [Parameter] public string? Focus { get; set; }
+    [Parameter] public EventCallback OnClosed { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ElementReference box;
+
+    protected override void OnAfterRender(bool first)
+    {
+        if (first) Js.InvokeVoid("matmoura.open", box, Focus);
+    }
+
+    /// <summary>Does not wait for the browser's own close event, which can come late.</summary>
+    public void Close()
+    {
+        Js.InvokeVoid("matmoura.close", box);
+        OnClosed.InvokeAsync();
+    }
+}

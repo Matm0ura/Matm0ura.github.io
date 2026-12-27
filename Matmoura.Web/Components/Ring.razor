@@ -1,0 +1,70 @@
+@inherits AppComponent
+
+@* A ring chart with its list. Tapping a part, here or there, shows its amount in the middle. *@
+<div class="ring">
+    <svg viewBox="0 0 200 200" role="img" aria-label="@($"{Label}: {string.Join(", ", Parts.Select(p => $"{p.Name} {T.Euro(p.Value, Cents)}"))}")">
+        @foreach (var (part, length, start) in Arcs())
+        {
+            <circle @key="part.Color" cx="100" cy="100" r="@Radius" class="@(Chosen is not null && Chosen != part ? "off" : null)" style="stroke:var(--@part.Color)"
+                    stroke-dasharray="@length @Around" stroke-dashoffset="@(-start)" @onclick="() => Choose(part)" />
+        }
+    </svg>
+    <div>
+        <b class="@(Chosen is null ? MiddleClass : null)">@(Chosen is null ? Middle : T.Euro(Chosen.Value, Cents))</b>
+        <span>@(Chosen?.Name ?? MiddleSmall)</span>
+    </div>
+</div>
+<div class="legend">
+    @foreach (var part in Shown)
+    {
+        RenderFragment line =
+            @<text>
+                <span class="key" style="background:var(--@part.Color)"></span>
+                <span class="n">@part.Name</span>
+                <span class="p">@T.Percent(part.Value, Sum)</span>
+                <b>@T.Euro(part.Value, Cents)</b>
+            </text>;
+        @if (Details is null)
+        {
+            <div @key="part.Color"><button type="button" aria-pressed="@(Chosen == part ? "true" : "false")" @onclick="() => Choose(part)">@line</button></div>
+        }
+        else
+        {
+            <details @key="part.Color" open="@(Chosen == part)">
+                <summary @onclick="() => Choose(part)" @onclick:preventDefault>@line<Icon Shape="@Icon.Next" Flips /></summary>
+                @Details(part)
+            </details>
+        }
+    }
+</div>
+
+@code {
+    private const double Radius = 80, Around = 2 * Math.PI * Radius;
+
+    [Parameter, EditorRequired] public IReadOnlyList<Part> Parts { get; set; } = [];
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Middle { get; set; } = "";
+    [Parameter, EditorRequired] public string MiddleSmall { get; set; } = "";
+    [Parameter] public string? MiddleClass { get; set; }
+    [Parameter] public bool Cents { get; set; }
+    /// <summary>What opens under a line of the list.</summary>
+    [Parameter] public RenderFragment<Part>? Details { get; set; }
+
+    private string? chosen;
+
+    private List<Part> Shown => Parts.Where(p => p.Value > 0).ToList();
+    private decimal Sum => Shown.Sum(p => p.Value);
+    private Part? Chosen => Shown.Find(p => p.Color == chosen);
+    private void Choose(Part part) => chosen = chosen == part.Color ? null : part.Color;
+
+    private IEnumerable<(Part, double Length, double Start)> Arcs()
+    {
+        var (shown, sum, at) = (Shown, (double)Sum, 0.0);
+        foreach (var part in shown)
+        {
+            var length = (double)part.Value / sum * Around;
+            yield return (part, Math.Max(length - (shown.Count > 1 ? 3 : 0), 1), at);
+            at += length;
+        }
+    }
+}

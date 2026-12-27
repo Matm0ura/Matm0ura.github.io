@@ -1,0 +1,70 @@
+@page "/groceries"
+@inherits AppComponent
+@{
+    var (plan, month) = (State.Plan, State.MonthName(State.Month));
+    void Change() => State.OpenEdit(new(Editing.Food));
+}
+@if (State.Month == 1)
+{
+    <Head Label="@T.FoodIn(month)" Value="@T.Euro(plan.Food)">
+        <Note>@T.Weekly(T.Euro(Whole(plan.Food / Planner.At(1).Days * 7))) <button type="button" @onclick="Change">@T.Change</button></Note>
+    </Head>
+    <div class="body fabbed"><p class="empty">@T.FoodLater(month)</p></div>
+}
+else
+{
+    var receipts = Planner.ReceiptsIn(0).OrderByDescending(r => r.Date).ToList();
+    var lines = receipts.SelectMany(r => r.Lines).ToList();
+    var spent = Planner.FoodSpent(0);
+    var left = plan.Food - spent;
+    <Head Label="@(left < 0 ? T.FoodOver : T.FoodLeft)" Value="@T.Euro(Math.Abs(left))" Bad="left < 0" Meter="@(plan.Food > 0 ? spent / plan.Food : spent > 0 ? 1 : 0)">
+        <Note>@T.SpentOf(T.Euro(spent)) <button type="button" @onclick="Change">@T.Planned(T.Euro(plan.Food))</button>. @Lasts(left)</Note>
+    </Head>
+    <div class="body fabbed">
+        <TipCard Tip="Tips.ForFood(Planner, T)" />
+        @if (receipts.Count == 0) { <p class="empty">@T.NoReceipts</p> }
+        else
+        {
+            <section>
+                <h2>@T.SpentOn</h2>
+                <Ring Label="@T.ByKind" Middle="@T.Euro(spent, true)" MiddleSmall="@T.Spent" Cents
+                      Parts="Enum.GetValues<Category>().Select(c => new Part(T.Name(c), Color(c), lines.Where(l => l.Cat == c).Sum(l => l.Price))).ToList()">
+                    <Details>
+                        <ul>
+                            @foreach (var product in lines.Where(l => Color(l.Cat) == context.Color).GroupBy(l => l.Name).Select(g => (Name: g.Key, Price: g.Sum(l => l.Price))).OrderByDescending(p => p.Price))
+                            {
+                                <li><span>@product.Name</span><span>@T.Euro(product.Price, true)</span></li>
+                            }
+                        </ul>
+                    </Details>
+                </Ring>
+            </section>
+            <section>
+                <h2>@T.Receipts</h2>
+                <ul>
+                    @foreach (var receipt in receipts)
+                    {
+                        <li @key="receipt.Id" class="row">
+                            <button type="button" class="open flat" @onclick="() => State.OpenReceipts(receipt)">
+                                <span><strong>@(receipt.Store == "" ? T.NoShop : receipt.Store)</strong><small>@T.ReceiptSub(receipt.Date, receipt.Lines.Count)</small></span>
+                                <b>@T.Euro(receipt.Total, true)</b>
+                                <Icon Shape="@Icon.Next" Flips />
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    internal static string Color(Category category) => category.ToString().ToLowerInvariant();
+    private static decimal Whole(decimal amount) => Math.Round(amount, MidpointRounding.AwayFromZero);
+
+    private string Lasts(decimal left)
+    {
+        var days = Planner.At(0).Days - Planner.Today.Day + 1;
+        return left <= 0 ? "" : days > 7 ? T.LastWeek(T.Euro(Whole(left / days * 7))) : days > 1 ? T.LastDays(days) : T.LastNight;
+    }
+}

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Matmoura.Shared/Matmoura.Shared.csproj" />
+  <Project Path="Matmoura.Web/Matmoura.Web.csproj" />
+  <Project Path="Matmoura.Tests/Matmoura.Tests.csproj" />
+</Solution>

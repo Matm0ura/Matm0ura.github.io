@@ -1,0 +1,49 @@
+@page "/me"
+@inherits AppComponent
+
+<div class="body">
+    <div class="me">
+        <Face />
+        <div class="pair">
+            <button type="button" class="link" @onclick='() => Js.InvokeVoid("matmoura.pick", photo)'>@(State.Me.Photo == "" ? T.AddPhoto : T.Photo)</button>
+            @if (State.Me.Photo != "") { <button type="button" class="link" @onclick='() => State.SetMe(State.Me with { Photo = "" })'>@T.RemovePhoto</button> }
+        </div>
+        <input type="file" accept="image/*" hidden @ref="photo" @onchange="TakePhoto" />
+    </div>
+    <div class="field box">
+        <label for="myName">@T.YourName</label>
+        <input id="myName" value="@State.Me.Name" maxlength="40" autocomplete="given-name" @onchange='e => State.SetMe(State.Me with { Name = (e.Value as string ?? "").Trim() })' />
+    </div>
+    <ul class="list">
+        <li><Entry Shape="@Icon.Wallet" Text="@T.SalaryWord" Sub="@(State.Plan.Salary > 0 ? T.AMonth(T.Euro(State.Plan.Salary)) : T.NotSet)" OnClick="() => State.OpenEdit(new(Editing.Salary))" /></li>
+    </ul>
+    <section>
+        <h2>@T.Safe</h2>
+        <p class="note" style="margin:6px 0 12px">@T.SafeText</p>
+        <div class="pair">
+            <button type="button" class="quiet" @onclick="SaveCopy">@T.Copy</button>
+            <button type="button" class="quiet" @onclick='() => Js.InvokeVoid("matmoura.pick", copy)'>@T.Restore</button>
+        </div>
+        <input type="file" accept=".json,application/json" hidden @ref="copy" @onchange="OpenCopy" />
+    </section>
+</div>
+
+@code {
+    private ElementReference photo, copy;
+
+    private async Task TakePhoto()
+    {
+        if (await Js.InvokeAsync<string?>("matmoura.photo", photo, 256) is not { } picture) return;
+        if (picture == "") State.Say(T.Problem(ReceiptProblem.BadImage));
+        else State.SetMe(State.Me with { Photo = picture });
+    }
+
+    private async Task SaveCopy() => await Js.InvokeVoidAsync("matmoura.download", $"matmoura-{Planner.Today:yyyy-MM-dd}.json", Backup.Write(State.Plan));
+
+    private async Task OpenCopy()
+    {
+        if (await Js.InvokeAsync<string?>("matmoura.text", copy) is not { } text) return;
+        if (Backup.Read(text) is { } plan) State.Change(plan, T.Restored);
+        else State.Say(T.NotACopy);
+    }
+}

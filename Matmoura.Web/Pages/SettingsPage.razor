@@ -1,0 +1,30 @@
+@page "/settings"
+@inherits AppComponent
+
+<div class="body">
+    <Choice Name="language" Title="@T.Language" Choices='[("en", "English"), ("ar", "العربية")]' Value="@T.Code" OnPick="State.SetLanguage" />
+    <Choice Name="look" Title="@T.Look" Choices='[("system", T.Auto), ("light", T.Light), ("dark", T.Dark)]' Value="@State.Look" OnPick="State.SetLook" />
+    <div class="field box">
+        <label for="geminiKey">@T.KeyLabel</label>
+        <input id="geminiKey" type="password" dir="ltr" value="@State.Key" placeholder="@T.KeyPaste" autocomplete="off" spellcheck="false" @onchange="SaveKey" />
+        @if (badKey) { <p class="err" role="alert">@T.KeyBad</p> }
+        <p class="small" style="margin-top:8px">@T.KeyWhy</p>
+        <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">@T.KeyGet</a>
+    </div>
+    <ul class="list">
+        <li><Entry Shape="@Icon.Person" Text="@T.Me" Href="me" /></li>
+        <li><Entry Shape="@Icon.Info" Text="@T.About" Href="about" /></li>
+    </ul>
+</div>
+
+@code {
+    private bool badKey;
+
+    /// <summary>Saved when the field is left, like the other settings.</summary>
+    private void SaveKey(ChangeEventArgs e)
+    {
+        var key = (e.Value as string ?? "").Trim();
+        badKey = key != "" && !ReceiptReader.LooksLikeKey(key);
+        if (!badKey && key != State.Key) State.SetKey(key);
+    }
+}

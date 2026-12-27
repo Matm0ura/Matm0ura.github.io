@@ -1,0 +1,193 @@
+@inherits AppComponent
+@inject ReceiptReader Reader
+
+@* Add a receipt: choose a photo, let Gemini read it, check the list, save. A saved receipt opens straight at the list. *@
+<Dialog @ref="dialog" TitleId="scanTitle" OnClosed="State.CloseReceipts">
+    <form novalidate @onsubmit="Save">
+        <div class="title">
+            <h2 id="scanTitle">@(reading ? T.Reading : draft is null ? T.Scan : draft.Id is null ? T.CheckIt : draft.Store == "" ? T.ReceiptTitle : draft.Store)</h2>
+            <button type="button" aria-label="@T.Close" @onclick="() => dialog!.Close()"><Icon Shape="@Icon.Cross" /></button>
+        </div>
+        @if (reading)
+        {
+            @if (picture != "") { <img class="shot" src="@picture" alt="@T.YourReceipt" /> }
+            <p class="busy" role="status">@T.Minute</p>
+            <button type="button" class="link" style="justify-content:center" @onclick="Stop">@T.Cancel</button>
+        }
+        else if (draft is null)
+        {
+            @if (problem is { } p)
+            {
+                <div role="alert">
+                    <p class="err">@T.Problem(p)</p>
+                    @if (p is ReceiptProblem.NoKey or ReceiptProblem.BadKey) { <a class="link" href="settings" @onclick="() => dialog!.Close()">@T.ToSettings</a> }
+                </div>
+            }
+            <div class="pick">
+                <button type="button" class="main" @onclick="() => Pick(camera)"><Icon Shape="@Icon.Camera" />@T.Shoot</button>
+                <button type="button" @onclick="() => Pick(gallery)"><Icon Shape="@Icon.Picture" />@T.Choose</button>
+                <button type="button" @onclick="() => draft = Draft.Empty(Planner.Today)"><Icon Shape="@Icon.Pen" />@T.Type</button>
+            </div>
+            <p class="small">@T.ScanNote</p>
+        }
+        else
+        {
+            <div class="two">
+                <div class="field"><label for="rStore">@T.Store</label><input id="rStore" @bind="draft.Store" maxlength="40" autocomplete="off" /></div>
+                <div class="field"><label for="rDate">@T.DateLabel</label><input id="rDate" type="date" @bind="draft.Date" min="@Planner.At(0).First.ToString("yyyy-MM-dd")" max="@Planner.Today.ToString("yyyy-MM-dd")" /></div>
+            </div>
+            @if (draft.Note != "") { <p class="small">@draft.Note</p> }
+            <div>
+                @foreach (var line in draft.Lines)
+                {
+                    <div class="line" @key="line">
+                        <input @bind="line.Name" id="@line.Id" maxlength="60" placeholder="@T.Product" aria-label="@T.Product" autocomplete="off" />
+                        <input class="cost" @bind="line.Price" @bind:event="oninput" placeholder="0.00" inputmode="decimal" aria-label="@T.Price" autocomplete="off" />
+                        <button type="button" aria-label="@T.RemoveLine(string.IsNullOrWhiteSpace(line.Name) ? T.LineWord : line.Name)" @onclick="() => draft.Lines.Remove(line)"><Icon Shape="@Icon.Cross" /></button>
+                        <div class="cat">
+                            <span class="key" style="background:var(--@line.Cat.ToString().ToLowerInvariant())"></span>
+                            <select @bind="line.Cat" aria-label="@T.Kind">@foreach (var cat in Enum.GetValues<Category>()) { <option value="@cat">@T.Name(cat)</option> }</select>
+                        </div>
+                    </div>
+                }
+                <button type="button" class="link" @onclick="AddLine">@T.AddLine</button>
+            </div>
+            <div class="foot">
+                <p>@T.Total<b>@T.Euro(draft.Sum, true)</b></p>
+                @if (draft.Total is { } printed)
+                {
+                    var off = printed - draft.Sum;
+                    <p class="@(off == 0 ? "small" : "err")">@(off == 0 ? T.Match : T.Off(T.Euro(printed, true), T.Euro(Math.Abs(off), true), off > 0))</p>
+                }
+                @if (needLine) { <p class="err" role="alert">@T.NeedLine</p> }
+                <button class="save">@(draft.Id is null ? T.ToFood : T.Save)</button>
+                @if (draft.Id is not null) { <button type="button" class="remove" @onclick="Remove">@T.DropReceipt</button> }
+            </div>
+        }
+        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden @ref="camera" @onchange="() => Read(camera)" />
+        <input type="file" accept="image/jpeg,image/png,image/webp" hidden @ref="gallery" @onchange="() => Read(gallery)" />
+    </form>
+</Dialog>
+
+@code {
+    private Dialog? dialog;
+    private ElementReference camera, gallery;
+    private Draft? draft;
+    private ReceiptProblem? problem;
+    private string picture = "";
+    private bool reading, needLine;
+    private string? focus;
+    private CancellationTokenSource? stop;
+
+    private sealed class DraftLine
+    {
+        public string Id { get; } = "l" + Guid.NewGuid().ToString("N");
+        public string? Name { get; set; } = "";
+        public string? Price { get; set; } = "";
+        public Category Cat { get; set; } = Category.Other;
+        public decimal Amount => Money.Parse(Price) ?? 0;
+    }
+
+    private sealed class Draft
+    {
+        public string? Id { get; init; }
+        public string? Store { get; set; } = "";
+        public DateOnly? Date { get; set; }
+        /// <summary>The total printed on the receipt, to compare with.</summary>
+        public decimal? Total { get; init; }
+        public string Note { get; init; } = "";
+        public List<DraftLine> Lines { get; init; } = [];
+        public decimal Sum => Lines.Sum(l => l.Amount);
+
+        public static Draft Empty(DateOnly today) => new() { Date = today, Lines = [new()] };
+        public static List<DraftLine> From(IEnumerable<Line> lines) => lines.Select(l => new DraftLine { Name = l.Name, Price = (l.Price < 0 ? "-" : "") + Money.Number(Math.Abs(l.Price), true), Cat = l.Cat }).ToList();
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (State.OpenReceipt is { } saved) draft = new Draft { Id = saved.Id, Store = saved.Store, Date = saved.Date, Lines = Draft.From(saved.Lines) };
+    }
+
+    protected override void OnAfterRender(bool first)
+    {
+        if (focus is null) return;
+        Js.InvokeVoid("matmoura.focus", focus);
+        focus = null;
+    }
+
+    private void Pick(ElementReference input)
+    {
+        problem = State.Key == "" ? ReceiptProblem.NoKey : null;
+        if (problem is null) Js.InvokeVoid("matmoura.pick", input);
+    }
+
+    private async Task Read(ElementReference input)
+    {
+        var mine = stop = new CancellationTokenSource();
+        (reading, picture, problem) = (true, "", null);
+        try
+        {
+            var photo = await Js.InvokeAsync<string?>("matmoura.photo", mine.Token, input, 3000);
+            if (photo is null) { reading = false; return; }
+            if (photo == "") throw new ReceiptException(ReceiptProblem.BadImage);
+            picture = photo;
+            StateHasChanged();
+            var found = await Reader.ReadAsync(State.Key, photo[(photo.IndexOf(',') + 1)..], mine.Token);
+            State.CountPhoto();
+            if (mine.IsCancellationRequested) return;
+            var counts = found.Date is { } date && Month.Of(date) == Planner.At(0) && date <= Planner.Today;
+            draft = new Draft
+            {
+                Store = found.Store, Total = found.Total, Lines = Draft.From(found.Lines), Date = counts ? found.Date : Planner.Today,
+                Note = counts ? "" : found.Date is { } old ? T.OldDate(T.Date(old), State.MonthName(0)) : T.NoDate
+            };
+            reading = false;
+        }
+        catch (OperationCanceledException) when (mine.IsCancellationRequested) { }
+        catch (ReceiptException e) when (!mine.IsCancellationRequested) { (reading, problem) = (false, e.Problem); }
+        catch (ReceiptException) { }
+    }
+
+    private void Stop()
+    {
+        stop?.Cancel();
+        reading = false;
+    }
+
+    private void AddLine()
+    {
+        var line = new DraftLine();
+        draft!.Lines.Add(line);
+        focus = line.Id;
+    }
+
+    private void Save()
+    {
+        if (draft is null || reading) return;
+        var lines = draft.Lines.Where(l => l.Amount != 0).Select(l => new Line(string.IsNullOrWhiteSpace(l.Name) ? T.NoName : l.Name.Trim(), l.Amount, l.Cat)).ToList();
+        needLine = lines.Count == 0;
+        if (needLine) return;
+
+        var counts = draft.Date is { } date && Month.Of(date) == Planner.At(0) && date <= Planner.Today;
+        var receipt = new Receipt { Store = draft.Store?.Trim() ?? "", Date = counts ? draft.Date!.Value : Planner.Today, Lines = lines };
+        if (draft.Id is not null) receipt = receipt with { Id = draft.Id };
+        var cost = T.Euro(receipt.Total, true);
+        dialog!.Close();
+        State.Change(State.Plan.With(receipt), draft.Id is not null ? T.SavedReceipt : receipt.Store == "" ? T.Added(cost) : T.AddedFrom(cost, receipt.Store));
+        State.ShowMonth(0);
+    }
+
+    private void Remove()
+    {
+        var plan = State.Plan.Without(State.OpenReceipt!);
+        dialog!.Close();
+        State.Change(plan, T.DroppedReceipt);
+    }
+
+    public override void Dispose()
+    {
+        stop?.Cancel();
+        base.Dispose();
+    }
+}

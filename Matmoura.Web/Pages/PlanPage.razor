@@ -1,0 +1,38 @@
+@page "/"
+@inherits AppComponent
+@{
+    var month = State.MonthName(State.Month);
+    var before = T.Name(Planner.At(State.Month - 1));
+    var now = Planner.Sums()[State.Month];
+    var items = Planner.ItemsIn(State.Month);
+}
+<Head Label="@(now.Left < 0 ? T.MissingIn(month) : T.LeftIn(month))" Value="@T.Euro(Math.Abs(now.Left))" Bad="now.Left < 0">
+    <Note>
+        @T.Of <button type="button" @onclick="() => State.OpenEdit(new(Editing.Salary))">@T.SalaryOf(T.Euro(State.Plan.Salary))</button>@(now.Carry > 0 ? T.Plus(T.Euro(now.Carry), before) : now.Carry < 0 ? T.Minus(T.Euro(-now.Carry), before) : "")
+    </Note>
+    <ChildContent>
+        <div class="parts">
+            <a href="bills"><span>@T.Bills</span><b>@T.Euro(-now.Bills)</b></a>
+            <a href="groceries"><span>@T.Food</span><b>@T.Euro(-now.Food)</b></a>
+            <div><span>@T.ToBuy</span><b>@T.Euro(-now.Buy)</b></div>
+        </div>
+    </ChildContent>
+</Head>
+<div class="body fabbed">
+    <TipCard Tip="Tips.ForPlan(Planner, T)" />
+    <h2>@T.Things</h2>
+    @if (items.Count == 0) { <p class="empty">@T.Nothing(month)</p> }
+    <Rows TRow="Item" Title="@T.Open" List="items.Where(i => !i.Bought).ToList()" View="View" OnTick="Tick" OnOpen="Open" />
+    <Rows TRow="Item" Title="@T.Bought" List="items.Where(i => i.Bought).ToList()" View="View" OnTick="Tick" OnOpen="Open" />
+</div>
+
+@code {
+    private RowView View(Item item)
+    {
+        var (price, sub) = (T.Euro(item.Price), item.Store == "" ? T.NoStore : item.Store);
+        return new(item.Id, item.Name, sub, price, item.Bought, T.IsBought(item.Name), T.ChangeRow(item.Name, price, sub));
+    }
+
+    private void Tick(Item item) => State.Change(State.Plan.With(item with { Bought = !item.Bought }));
+    private void Open(Item item) => State.OpenEdit(new(Editing.Item, item));
+}

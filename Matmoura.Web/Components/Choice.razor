@@ -1,0 +1,18 @@
+@* A row of choices of which one is on. *@
+<fieldset style="margin-bottom:22px">
+    <legend>@Title</legend>
+    <div class="seg">
+        @foreach (var (value, text) in Choices)
+        {
+            <label @key="value"><input type="radio" name="@Name" value="@value" checked="@(value == Value)" @onchange="() => OnPick.InvokeAsync(value)" />@text</label>
+        }
+    </div>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public (string Value, string Text)[] Choices { get; set; } = [];
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+}

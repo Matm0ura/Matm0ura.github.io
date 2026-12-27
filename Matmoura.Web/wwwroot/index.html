@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Matmoura</title>
+    <meta name="description" content="Plan your salary, bills and shopping for this month and the next." />
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="icon" type="image/png" href="icons/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="مطمورة" />
+    <script type="importmap"></script>
+    <script src="app.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Shown while the app loads -->
+        <div class="boot" role="status" aria-label="Matmoura">
+            <img src="icons/icon-192.png" alt="" />
+            <span>مطمورة</span>
+            <i></i>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui" role="alert">
+        <span lang="en">Something went wrong. Your plan is saved.</span> <a href="." class="reload">Reload</a><br />
+        <span lang="ar" dir="rtl">حدث خطأ. خطتك محفوظة.</span> <a href="." class="reload" lang="ar">إعادة التحميل</a>
+    </div>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+</html>

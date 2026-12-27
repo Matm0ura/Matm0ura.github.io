@@ -1,0 +1,28 @@
+@page "/bills"
+@inherits AppComponent
+@{
+    var all = Planner.BillsIn(State.Month);
+    var open = all.Where(d => !d.IsPaid).ToList();
+    var paid = all.Where(d => d.IsPaid).ToList();
+    var (sum, done) = (all.Sum(d => d.Bill.Price), paid.Sum(d => d.Bill.Price));
+}
+<Head Label="@T.ToPay(State.MonthName(State.Month))" Value="@T.Euro(sum - done)" Meter="@(sum == 0 ? 0 : done / sum)">
+    <Note>@T.PaidOf(T.Euro(done), T.Euro(sum))</Note>
+</Head>
+<div class="body fabbed groups">
+    @if (all.Count == 0) { <p class="empty">@T.NoBills</p> }
+    <Rows TRow="DueBill" Title="@T.Soon" List="open.Where(Planner.IsSoon).ToList()" View="View" OnTick="Tick" OnOpen="Open" Urgent />
+    <Rows TRow="DueBill" Title="@T.Later" List="open.Where(d => !Planner.IsSoon(d)).ToList()" View="View" OnTick="Tick" OnOpen="Open" />
+    <Rows TRow="DueBill" Title="@T.Paid" List="paid" View="View" OnTick="Tick" OnOpen="Open" />
+</div>
+
+@code {
+    private RowView View(DueBill due)
+    {
+        var (name, price, sub) = (due.Bill.Name, T.Euro(due.Bill.Price), T.DueText(due, Planner));
+        return new($"{due.Bill.Id} {due.Month}", name, sub, price, due.IsPaid, T.IsPaid(name), T.ChangeRow(name, price, sub), Planner.IsSoon(due));
+    }
+
+    private void Tick(DueBill due) => State.Change(Planner.Pay(due, !due.IsPaid));
+    private void Open(DueBill due) => State.OpenEdit(new(Editing.Bill, bill: due));
+}

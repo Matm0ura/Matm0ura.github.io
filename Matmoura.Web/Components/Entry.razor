@@ -1,0 +1,29 @@
+@* One line of the menu or of a settings list. With Href it is a link, to another page or another site. *@
+@if (Href is null)
+{
+    <button type="button" class="item" @onclick="OnClick">@Inside</button>
+}
+else if (Href.StartsWith("https:"))
+{
+    <a class="item" href="@Href" target="_blank" rel="noopener">@Inside</a>
+}
+else
+{
+    <a class="item" href="@Href" @onclick="OnClick">@Inside</a>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Shape { get; set; } = "";
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public string? Sub { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public bool Plain { get; set; }
+
+    private RenderFragment Inside =>
+        @<text>
+            <Icon Shape="@Shape" />
+            <span>@Text@if (!string.IsNullOrEmpty(Sub)) { <small>@Sub</small> }</span>
+            @if (!Plain) { <Icon Shape="@Icon.Next" Flips /> }
+        </text>;
+}

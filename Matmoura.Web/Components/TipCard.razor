@@ -1,0 +1,23 @@
+@inherits AppComponent
+
+@if (Tip is { } tip)
+{
+    <section class="tip" aria-label="@T.Tip">
+        <h2>@tip.Title</h2>
+        <p>@tip.Text</p>
+        <div>
+            @if (tip.Button is not null) { <button type="button" @onclick="() => Do(tip)">@tip.Button</button> }
+            @if (tip.Key is not null) { <button type="button" @onclick="() => State.Change(State.Plan with { Hidden = [.. State.Plan.Hidden, tip.Key] })">@T.NotNow</button> }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public Tip? Tip { get; set; }
+
+    private void Do(Tip tip)
+    {
+        if (tip.Run is not null) State.Change(tip.Run(State.Plan), tip.Done);
+        else State.OpenEdit(new(tip.Opens switch { TipOpens.Bill => Editing.Bill, TipOpens.Food => Editing.Food, _ => Editing.Salary }));
+    }
+}

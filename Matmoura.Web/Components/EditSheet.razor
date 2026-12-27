@@ -1,0 +1,156 @@
+@inherits AppComponent
+
+@* The sheet for something to buy, a bill, the salary and the grocery plan. *@
+<Dialog @ref="dialog" TitleId="sheetTitle" Focus="@(Target.Kind is Editing.Salary or Editing.Food ? "price" : Bill is null && Item is null ? "name" : null)" OnClosed="State.CloseEdit">
+    <form novalidate @onsubmit="Save">
+        <div class="title">
+            <h2 id="sheetTitle">@Title</h2>
+            <button type="button" aria-label="@T.Close" @onclick="() => dialog!.Close()"><Icon Shape="@Icon.Cross" /></button>
+        </div>
+        @if (IsItem || IsBill)
+        {
+            <div class="field">
+                <label for="name">@T.FieldName</label>
+                <input id="name" @bind="name" maxlength="60" autocomplete="off" enterkeyhint="next" />
+                @if (nameErr) { <p class="err" role="alert">@T.NameErr</p> }
+                @if (IsBill && Bill is null)
+                {
+                    <div class="chips">@foreach (var known in T.BillNames.Except(State.Plan.Bills.Select(b => b.Name))) { <button type="button" @onclick='() => { name = known; Js.InvokeVoid("matmoura.focus", "price"); }'>@known</button> }</div>
+                }
+            </div>
+        }
+        <div class="field">
+            <label for="price">@(Target.Kind switch { Editing.Salary => T.AfterTax, Editing.Food => T.EachMonth, Editing.Bill => T.Amount, _ => T.Price })</label>
+            <div class="money"><span aria-hidden="true">€</span><input id="price" @bind="price" inputmode="decimal" autocomplete="off" placeholder="0" /></div>
+            @if (priceErr) { <p class="err" role="alert">@T.PriceErr</p> }
+        </div>
+        @if (Target.Kind == Editing.Salary)
+        {
+            <div class="field">
+                <label for="start">@T.StartLabel(T.Name(Planner.At(-1)))</label>
+                <div class="money"><span aria-hidden="true">€</span><input id="start" @bind="start" inputmode="decimal" autocomplete="off" placeholder="0" /></div>
+                @if (startErr) { <p class="err" role="alert">@T.AmountErr</p> }
+                <p class="small" style="margin-top:6px">@T.StartNote</p>
+            </div>
+        }
+        @if (IsItem)
+        {
+            <div class="field">
+                <label for="store">@T.Where</label>
+                <input id="store" @bind="store" maxlength="40" autocomplete="off" placeholder="@T.WhereHint" />
+                <div class="chips">@foreach (var known in State.Plan.Items.Select(i => i.Store).Where(s => s != "").Distinct().TakeLast(5)) { <button type="button" @onclick="() => store = known">@known</button> }</div>
+            </div>
+            <Choice Name="when" Title="@T.BuyIn" Choices='[("0", State.MonthName(0)), ("1", State.MonthName(1))]' Value="@when" OnPick="v => when = v" />
+        }
+        @if (IsBill)
+        {
+            <div class="field">
+                <label for="due">@T.Due</label>
+                <input id="due" type="date" @bind="due" min="@Iso(firstDue < Planner.At(0).First ? firstDue.Value : Planner.At(0).First)" max="@Iso(Planner.At(1).Last)" />
+                @if (dueErr) { <p class="err" role="alert">@T.DueErr(State.MonthName(0), State.MonthName(1))</p> }
+            </div>
+            <Choice Name="often" Title="@T.Often" Choices='[("month", T.Always), ("once", T.Once)]' Value="@often" OnPick="v => often = v" />
+        }
+        <button class="save">@T.Save</button>
+        @if (Bill is not null || Item is not null) { <button type="button" class="remove" @onclick="Remove">@T.Remove</button> }
+    </form>
+</Dialog>
+
+@code {
+    [Parameter, EditorRequired] public EditTarget Target { get; set; } = null!;
+
+    private Dialog? dialog;
+    private string? name = "", price = "", start = "", store = "";
+    private string when = "0", often = "month";
+    private DateOnly? due, firstDue;
+    private bool nameErr, priceErr, startErr, dueErr;
+
+    private bool IsItem => Target.Kind == Editing.Item;
+    private bool IsBill => Target.Kind == Editing.Bill;
+    private Item? Item => Target.Item;
+    private Bill? Bill => Target.Bill?.Bill;
+
+    private string Title => Target.Kind switch
+    {
+        Editing.Salary => T.YourSalary,
+        Editing.Food => T.Food,
+        Editing.Bill => Bill is null ? T.NewBill : T.ChangeIt(Bill.Name),
+        _ => Item is null ? T.NewItem : T.ChangeIt(Item.Name)
+    };
+
+    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        var amount = Target.Kind switch { Editing.Salary => State.Plan.Salary, Editing.Food => State.Plan.Food, Editing.Bill => Bill?.Price ?? 0, _ => Item?.Price ?? 0 };
+        price = amount == 0 ? "" : Money.Number(amount);
+        start = State.Plan.Start == 0 ? "" : Money.Number(State.Plan.Start);
+        name = Bill?.Name ?? Item?.Name ?? "";
+        store = Item?.Store ?? "";
+        when = Item is null ? State.Month.ToString() : Item.When == Planner.At(1) ? "1" : "0";
+        if (Target.Bill is { } shown)
+        {
+            often = shown.Bill.Once ? "once" : "month";
+            // A late monthly bill is changed from this month on. A late single one keeps its date unless it gets a new one.
+            due = firstDue = shown.Bill.Once || shown.Month > Planner.At(0) ? shown.Date : Planner.At(0).Day(shown.Bill.Day);
+        }
+    }
+
+    private void Save()
+    {
+        var (typed, amount, left) = (name?.Trim() ?? "", Money.Parse(price) ?? 0, string.IsNullOrWhiteSpace(start) ? 0 : Money.Parse(start));
+        nameErr = (IsItem || IsBill) && typed == "";
+        priceErr = amount <= 0;
+        startErr = Target.Kind == Editing.Salary && left is null;
+        dueErr = IsBill && (due is not { } date || date != firstDue && (Month.Of(date) < Planner.At(0) || Month.Of(date) > Planner.At(1)));
+        if (nameErr || priceErr || startErr || dueErr)
+        {
+            Js.InvokeVoid("matmoura.focus", nameErr ? "name" : priceErr ? "price" : startErr ? "start" : "due");
+            return;
+        }
+
+        dialog!.Close();
+        var plan = State.Plan;
+        switch (Target.Kind)
+        {
+            case Editing.Salary: State.Change(plan with { Salary = amount, Start = left!.Value, StartUnknown = false }); break;
+            case Editing.Food: State.Change(plan with { Food = amount }); break;
+            case Editing.Bill: SaveBill(plan, typed, amount, due!.Value); break;
+            default:
+                var month = int.Parse(when);
+                State.Change(plan.With((Item ?? new Item { Name = typed, Price = amount, When = default }) with { Name = typed, Price = amount, Store = store?.Trim() ?? "", When = Planner.At(month) }));
+                State.ShowMonth(month); // the month it went into
+                break;
+        }
+    }
+
+    private void SaveBill(Plan plan, string typed, decimal amount, DateOnly date)
+    {
+        var (month, once, now) = (Month.Of(date), often == "once", Planner.At(0));
+        if (Bill is { } bill)
+        {
+            var from = once || bill.Once || month != Month.Of(firstDue!.Value) ? month : bill.From;
+            State.Change(plan.With(bill with { Name = typed, Price = amount, Day = date.Day, Once = once, From = from, Until = null }));
+        }
+        else
+        {
+            // A date that has passed is taken as already paid, not as late.
+            var passed = date < Planner.Today;
+            State.Change(plan.With(new Bill { Name = typed, Price = amount, Day = date.Day, From = month, Once = once, Paid = passed ? new Dictionary<Month, Month> { [month] = now } : [] }),
+                passed ? T.AddedPaid(typed) : T.Added(typed));
+        }
+        State.ShowMonth(month.Since(now));
+    }
+
+    private void Remove()
+    {
+        dialog!.Close();
+        if (Bill is { } bill)
+        {
+            var plan = Planner.Delete(bill, out var endsLater);
+            State.Change(plan, endsLater ? T.Ends(bill.Name, State.MonthName(0)) : T.Deleted(bill.Name));
+        }
+        else State.Change(State.Plan.Without(Item!), T.Deleted(Item!.Name));
+    }
+}

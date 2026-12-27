@@ -1,0 +1,25 @@
+@page "/about"
+@inherits AppComponent
+
+<div class="body">
+    <section class="about">
+        <img class="logo" src="icons/icon-192.png" alt="" />
+        <div><h2>Matmoura · مطمورة</h2><p>@T.AboutText</p><p class="small">@T.Version(version)</p></div>
+    </section>
+    <section>
+        <h2>@T.Developer</h2>
+        <div class="about" style="margin-top:14px;align-items:flex-start">
+            <img class="dev" src="icons/developer.png" alt="" />
+            <div><strong>@T.DevName</strong><p>@T.DevText</p></div>
+        </div>
+        <ul class="list" style="margin-top:8px">
+            <li><Entry Shape="@Icon.Globe" Text="@T.Website" Href="https://ramialkhateeb.github.io/" /></li>
+            <li><Entry Shape="@Icon.People" Text="LinkedIn" Href="https://linkedin.com/in/rami13alkhateeb" /></li>
+            <li><Entry Shape="@Icon.Code" Text="GitHub" Href="https://github.com/ramialkhateeb" /></li>
+        </ul>
+    </section>
+</div>
+
+@code {
+    private static readonly string version = typeof(AboutPage).Assembly.GetName().Version!.ToString(3);
+}

@@ -1,0 +1,19 @@
+@* The yellow card with the one number that matters. *@
+<header>
+    <div class="tag">
+        <h1>@Label</h1>
+        <div class="big @(Bad ? "bad" : null)" aria-live="polite">@Value</div>
+        @if (Note is not null) { <p>@Note</p> }
+        @if (Meter is { } part) { <div class="meter"><i style="width:@(Math.Clamp(part, 0, 1) * 100)%"></i></div> }
+    </div>
+    @ChildContent
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public bool Bad { get; set; }
+    [Parameter] public decimal? Meter { get; set; }
+    [Parameter] public RenderFragment? Note { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

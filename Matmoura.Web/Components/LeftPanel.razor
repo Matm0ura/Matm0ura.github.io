@@ -1,0 +1,39 @@
+@inherits AppComponent
+
+@* What the small ring opens: how far this month is, and how many photos Gemini has read. *@
+<Dialog @ref="dialog" Class="pop end" TitleId="leftTitle" OnClosed="OnClosed">
+    <h2 id="leftTitle">@State.MonthName(State.Month)</h2>
+    <div class="meters">
+        @if (now.Left < 0) { @Meter(T.Left, T.MissBig(T.Euro(-now.Left)), 0, "left", true) }
+        else { @Meter(T.Left, T.XOfY(T.Euro(now.Left), T.Euro(State.Plan.Salary + now.Carry)), Of(now.Left, State.Plan.Salary + now.Carry), "left", false) }
+        @Spent(T.BillsPaid, done.Bills, now.Bills, "bills")
+        @Spent(T.ThingsBought, done.Buy, now.Buy, "buy")
+        @Spent(T.FoodSpent, done.Food, State.Plan.Food, "food")
+    </div>
+    <hr style="margin-top:18px" />
+    <div class="meters"><p><b>@T.Usage</b><span>@(State.Key == "" ? T.NoKeyYet : T.PhotosUsed(State.Plan.Photos))</span></p></div>
+    <p class="small">@(State.Key == "" ? T.KeyWhy : T.KeyNote)</p>
+    <div class="pair">
+        <a class="link" href="graphs" @onclick="Close">@T.SeeGraphs</a>
+        @if (State.Key == "") { <a class="link" href="settings" @onclick="Close">@T.AddKey</a> }
+    </div>
+</Dialog>
+
+@code {
+    [Parameter] public EventCallback OnClosed { get; set; }
+
+    private Dialog? dialog;
+    private MonthSum now => Planner.Sums()[State.Month];
+    private (decimal Bills, decimal Buy, decimal Food) done => Planner.PaidSoFar(State.Month);
+
+    private void Close() => dialog!.Close();
+    private static decimal Of(decimal part, decimal whole) => whole > 0 ? Math.Clamp(part / whole, 0, 1) : 0;
+
+    private RenderFragment Spent(string name, decimal a, decimal b, string color) => Meter(name, T.XOfY(T.Euro(a), T.Euro(b)), Of(a, b), color, a > b);
+
+    private static RenderFragment Meter(string name, string text, decimal part, string color, bool bad) =>
+        @<text>
+            <p><b>@name</b><span class="@(bad ? "bad" : null)">@text</span></p>
+            <div class="track" aria-hidden="true"><i style="width:@(part * 100)%;background:var(--@color)"></i></div>
+        </text>;
+}

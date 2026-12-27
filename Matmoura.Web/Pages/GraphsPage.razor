@@ -1,0 +1,72 @@
+@page "/graphs"
+@inherits AppComponent
+@{
+    var sums = Planner.Sums();
+    var now = sums[State.Month];
+    var name = State.MonthName(State.Month);
+    var done = Planner.PaidSoFar(State.Month);
+    var gone = done.Bills + done.Buy + done.Food;
+    var widest = Math.Max(1, sums.Max(s => Math.Max(s.Spent, State.Plan.Salary + Math.Max(0, s.Carry))));
+    var costs = Biggest(now);
+}
+<Head Label="@T.Expenses(name)" Value="@T.Euro(now.Spent)" Meter="@(now.Spent > 0 ? gone / now.Spent : 0)">
+    <Note>@(gone > 0 ? T.Gone(T.Euro(gone), T.Euro(now.Spent - gone)) : T.NotGone)</Note>
+</Head>
+<div class="body">
+    <section>
+        <h2>@T.Goes(name)</h2>
+        @if (Parts(now).Any(p => p.Value > 0))
+        {
+            <Ring Label="@T.Goes(name)" Parts="Parts(now)" Middle="@T.Euro(Math.Abs(now.Left))" MiddleSmall="@(now.Left < 0 ? T.MissSmall : T.LeftSmall)" MiddleClass="@(now.Left < 0 ? "bad" : "good")" />
+        }
+        else { <p class="empty">@T.AddBoth</p> }
+    </section>
+    <section>
+        <h2>@T.Both(State.MonthName(0), State.MonthName(1))</h2>
+        <div class="stack">
+            @for (var m = 0; m < 2; m++)
+            {
+                var sum = sums[m];
+                <div>
+                    <p>@State.MonthName(m) <b class="@(sum.Left < 0 ? "bad" : "good")">@(sum.Left < 0 ? T.MissBig(T.Euro(-sum.Left)) : T.LeftBig(T.Euro(sum.Left)))</b></p>
+                    <div class="bar" aria-hidden="true">
+                        @foreach (var part in Parts(sum).Where(p => p.Value > 0)) { <i style="width:@(part.Value / widest * 100)%;background:var(--@part.Color)"></i> }
+                    </div>
+                </div>
+            }
+        </div>
+        @if (sums[1].Carry > 0) { <p class="note" style="margin-top:12px">@T.CarryNote(State.MonthName(1), T.Euro(sums[1].Carry), State.MonthName(0))</p> }
+    </section>
+    @if (costs.Count > 0)
+    {
+        <section>
+            <h2>@T.Biggest(name)</h2>
+            <ul class="rank">
+                @foreach (var cost in costs)
+                {
+                    <li>
+                        <div><span>@cost.Name</span><b>@T.Euro(cost.Value)</b></div>
+                        <div class="track"><i style="width:@(cost.Value / costs.Max(c => c.Value) * 100)%;background:var(--@cost.Color)"></i></div>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</div>
+
+@code {
+    private List<Part> Parts(MonthSum sum) =>
+        [new(T.Bills, "bills", sum.Bills), new(T.Things, "buy", sum.Buy), new(T.Food, "food", sum.Food), new(T.Left, "left", Math.Max(0, sum.Left))];
+
+    /// <summary>The seven biggest; when there are more, the six biggest and the rest as one.</summary>
+    private List<Part> Biggest(MonthSum now)
+    {
+        var all = Planner.BillsIn(State.Month).Select(d => new Part(d.Bill.Name, "bills", d.Bill.Price))
+            .Concat(Planner.ItemsIn(State.Month).Select(i => new Part(i.Name, "buy", i.Price)))
+            .Append(new Part(T.Food, "food", now.Food))
+            .Where(p => p.Value > 0).OrderByDescending(p => p.Value).ToList();
+        if (all.Count <= 7) return all;
+        var rest = all.Skip(6).ToList();
+        return [.. all.Take(6), new Part(T.Smaller(rest.Count), "other", rest.Sum(p => p.Value))];
+    }
+}
