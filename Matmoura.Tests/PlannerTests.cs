@@ -231,6 +231,20 @@ public class PlannerTests
     }
 
     [Fact]
+    public void A_bill_on_the_31st_stays_there_when_it_is_changed_in_a_shorter_month()
+    {
+        var planner = new Planner(new Plan { Month = Feb, Bills = [Monthly("Savings", 10, 31, Feb)] }, new(2027, 2, 10));
+        var due = planner.BillsIn(0)[0];
+        DateOnly NextAfter(DateOnly date) => new Planner(planner.Change(due, "Savings", 20, date, false), planner.Today).BillsIn(1)[0].Date;
+
+        // The sheet shows 28 February. Only another date is a new day.
+        Assert.Equal(new DateOnly(2027, 2, 28), planner.ChangesAt(due));
+        Assert.Equal(new DateOnly(2027, 3, 31), NextAfter(planner.ChangesAt(due)));
+        Assert.Equal(new DateOnly(2027, 3, 27), NextAfter(new(2027, 2, 27)));
+        Assert.Equal(new DateOnly(2027, 3, 28), NextAfter(new(2027, 3, 28)));
+    }
+
+    [Fact]
     public void A_plan_survives_saving()
     {
         var plan = Planner.MoveTo(Example().With(Shopping(Today, 12.34m)), Jan) with { Hidden = ["save"], StartUnknown = true };

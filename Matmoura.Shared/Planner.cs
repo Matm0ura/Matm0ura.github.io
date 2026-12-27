@@ -86,7 +86,9 @@ public sealed class Planner(Plan plan, DateOnly today)
         var (old, month, shown, now) = (due.Bill, Month.Of(date), Month.Of(ChangesAt(due)), At(0));
         // When the month shown is paid, a date after it is only about the ones to come.
         var goesOn = !once && !old.Once && (month == shown || month > shown && old.Paid.ContainsKey(shown));
-        var bill = old with { Name = name, Price = price, Day = date.Day, Once = once, From = goesOn ? old.From : month, Until = null, OldPrices = null };
+        // In a shorter month a bill on the 31st shows as the last day. That is not a new day unless the date is changed.
+        var day = date == ChangesAt(due) ? old.Day : date.Day;
+        var bill = old with { Name = name, Price = price, Day = day, Once = once, From = goesOn ? old.From : month, Until = null, OldPrices = null };
 
         if (once && old.Once)
             return plan.With(bill with { Paid = old.Paid.Where(p => p.Key == old.From).ToDictionary(_ => month, p => p.Value) });
