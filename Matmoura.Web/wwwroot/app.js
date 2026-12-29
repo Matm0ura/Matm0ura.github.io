@@ -24,19 +24,6 @@
         setLanguage,
         language: () => root.lang,
 
-        // Dialogs. A tap outside closes them, like Escape and Android's Back do.
-        open(dialog, field) {
-            dialog.addEventListener("click", e => {
-                if (e.target !== dialog) return;
-                const box = dialog.getBoundingClientRect();
-                if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close();
-            });
-            dialog.showModal();
-            const input = field && document.getElementById(field);
-            input?.focus();
-            input?.select();
-        },
-        close: dialog => dialog.close(),
         focus: id => document.getElementById(id)?.focus(),
         toTop: () => { const main = document.getElementById("main"); if (main) main.scrollTop = 0; },
 

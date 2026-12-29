@@ -10,14 +10,14 @@
         <div class="top">
             @if (IsSub)
             {
-                <button type="button" class="round" aria-label="@T.Back" @onclick="GoBack"><Icon Shape="@Icon.Back" Flips /></button>
+                <NxtIconButton Label="@T.Back" OnClick="GoBack"><Icon Shape="@Icon.Back" Flips /></NxtIconButton>
                 <h1>@(page switch { "me" => T.Me, "settings" => T.Settings, "about" => T.About, _ => T.App })</h1>
             }
             else
             {
-                <button type="button" class="round" aria-haspopup="dialog" aria-label="@T.Menu" @onclick="() => menuOpen = true">
-                    @if (State.Me.Photo != "") { <img src="@State.Me.Photo" alt="" /> } else { <Icon Shape="@Icon.Person" /> }
-                </button>
+                <NxtProfileButton Label="@T.Menu" Open="menuOpen" OnClick="() => menuOpen = true">
+                    <NxtAvatar Src="@State.Me.Photo"><Icon Shape="@Icon.Person" /></NxtAvatar>
+                </NxtProfileButton>
                 <div class="months" role="group" aria-label="@T.MonthLabel">
                     @for (var i = 0; i < 2; i++)
                     {
@@ -28,12 +28,12 @@
                         </button>
                     }
                 </div>
-                <button type="button" class="round" aria-haspopup="dialog" aria-label="@T.MiniLabel(State.MonthName(State.Month), T.Euro(now.Left))" @onclick="() => leftOpen = true">
+                <NxtIconButton CssClass="left" aria-haspopup="dialog" Label="@T.MiniLabel(State.MonthName(State.Month), T.Euro(now.Left))" OnClick="() => leftOpen = true">
                     <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true" style="rotate:-90deg">
                         <circle cx="17" cy="17" r="14" style="stroke:var(--line)" />
                         <circle cx="17" cy="17" r="14" style="stroke:var(--@(now.Left < 0 ? "red" : "left"))" stroke-dasharray="@(LeftPart * Around) @Around" />
                     </svg>
-                </button>
+                </NxtIconButton>
             }
         </div>
         @Body
@@ -45,32 +45,23 @@
             <div role="status">
                 @if (State.Toast is not null)
                 {
-                    <div id="toast"><span>@State.Toast</span>@if (State.ToastUndo is { } undo) { <button type="button" @onclick="undo">@T.Undo</button> }</div>
+                    <NxtToast Live="false" Text="@State.Toast" ActionLabel="@(State.ToastUndo is null ? null : T.Undo)" OnAction="() => State.ToastUndo?.Invoke()" />
                 }
             </div>
         </div>
     </div>
 
-    <nav aria-label="@T.Pages">
-        @foreach (var (path, shape, name) in new[] { ("", Icon.Plan, T.Plan), ("bills", Icon.Bill, T.Bills), ("groceries", Icon.Cart, T.Food), ("graphs", Icon.Graph, T.Graphs) })
-        {
-            <a href="@(path == "" ? "." : path)" aria-current="@(page == path ? "page" : null)">
-                <span><Icon Shape="@shape" />@if (path == "bills" && Soon(0) + Soon(1) > 0) { <i class="dot"></i> }</span>
-                <span>@name</span>
-                @if (path == "bills" && Soon(0) + Soon(1) is > 0 and var soon) { <span class="sr">@T.DotAll(soon)</span> }
-            </a>
-        }
-    </nav>
+    <NxtBottomNav Tabs="Tabs" Label="@T.Pages" Mark="NxtNavMark.Icon" />
 </div>
 
 @if (menuOpen)
 {
-    <Dialog @ref="menu" Class="pop" Label="@T.Menu" OnClosed="() => menuOpen = false">
+    <NxtDialog @ref="menu" CssClass="is-panel" Label="@T.Menu" OnClosed="() => menuOpen = false">
         <div class="who"><Face /><strong>@(State.Me.Name == "" ? T.App : State.Me.Name)</strong></div>
-        <Entry Shape="@Icon.Person" Text="@T.Me" Href="me" OnClick="() => menu!.Close()" Plain />
-        <Entry Shape="@Icon.Sliders" Text="@T.Settings" Href="settings" OnClick="() => menu!.Close()" Plain />
-        <Entry Shape="@Icon.Info" Text="@T.About" Href="about" OnClick="() => menu!.Close()" Plain />
-    </Dialog>
+        <Entry Shape="@Icon.Person" Text="@T.Me" Href="me" OnClick="() => menu!.CloseAsync()" Plain />
+        <Entry Shape="@Icon.Sliders" Text="@T.Settings" Href="settings" OnClick="() => menu!.CloseAsync()" Plain />
+        <Entry Shape="@Icon.Info" Text="@T.About" Href="about" OnClick="() => menu!.CloseAsync()" Plain />
+    </NxtDialog>
 }
 @if (leftOpen) { <LeftPanel OnClosed="() => leftOpen = false" /> }
 @if (State.Edit is { } edit) { <EditSheet @key="edit" Target="edit" /> }
@@ -82,12 +73,27 @@
     private string page = "";
     private readonly Stack<string> trail = new(); // the pages Back leads to
     private bool menuOpen, leftOpen;
-    private Dialog? menu;
+    private NxtDialog? menu;
     private MonthSum now = null!;
 
     private Texts T => State.T;
     private bool IsSub => page is not ("" or "bills" or "groceries" or "graphs");
     private int Soon(int month) => State.Planner.BillsIn(month).Count(State.Planner.IsSoon);
+
+    private IReadOnlyList<NxtNavTab> Tabs
+    {
+        get
+        {
+            var soon = Soon(0) + Soon(1);
+            return
+            [
+                new("", T.Plan, @<Icon Shape="@Icon.Plan" />),
+                new("bills", T.Bills, @<Icon Shape="@Icon.Bill" />) { Dot = soon > 0, Note = soon > 0 ? T.DotAll(soon) : null },
+                new("groceries", T.Food, @<Icon Shape="@Icon.Cart" />),
+                new("graphs", T.Graphs, @<Icon Shape="@Icon.Graph" />)
+            ];
+        }
+    }
 
     private double LeftPart => now.Left < 0 ? 1 : State.Plan.Salary + now.Carry is > 0 and var has ? (double)(now.Left / has) : 0;
 

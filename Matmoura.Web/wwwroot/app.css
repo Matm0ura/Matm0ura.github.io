@@ -34,6 +34,94 @@
   --dock:calc(68px + var(--gap)); /* space the floating bar takes at the bottom */
   --roof:max(10px,env(safe-area-inset-top));
 }
+/* What the components of Nxt.UI look like here (lib/Nxt.UI/wwwroot/nxt.css has all their variables). With data-theme as well,
+   because nxt.css sets its own dark colours there. */
+:root,:root[data-theme]{
+  --nxt-font:"Readex Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --nxt-page:var(--bg);
+  --nxt-card:var(--bg);
+  --nxt-inset:var(--field);
+  --nxt-text:var(--ink);
+  --nxt-text-2:var(--soft);
+  --nxt-border:var(--line);
+  --nxt-ink:var(--ink);
+  --nxt-on-ink:var(--bg);
+  --nxt-accent:var(--label);
+  --nxt-on-accent:#16150f;
+  --nxt-danger:var(--red);
+  /* the bar at the bottom */
+  --nxt-nav-position:absolute;
+  --nxt-nav-gap:var(--gap);
+  --nxt-nav-side:12px;
+  --nxt-nav-max:none;
+  --nxt-nav-h:68px;
+  --nxt-nav-pad:6px 4px;
+  --nxt-nav-radius:24px;
+  --nxt-nav-glass:var(--glass);
+  --nxt-nav-filter:blur(18px) saturate(1.8);
+  --nxt-nav-edge:var(--edge);
+  --nxt-nav-shadow:0 8px 28px rgb(0 0 0/.2),0 0 0 1px rgb(0 0 0/.06),inset 0 1px 0 var(--edge);
+  --nxt-nav-ink:var(--ink);
+  --nxt-nav-size:14px;
+  --nxt-nav-line:initial; /* the page's own */
+  --nxt-nav-weight:350;
+  --nxt-nav-weight-on:600;
+  --nxt-nav-tab-gap:2px;
+  --nxt-nav-icon:24px;
+  --nxt-nav-press:1;
+  --nxt-nav-mark:var(--label);
+  --nxt-nav-mark-ink:#16150f;
+  --nxt-nav-dot:#d9152f;
+  /* the round buttons on top, and the picture */
+  --nxt-icon-button-size:46px;
+  --nxt-icon-button-hover:var(--field);
+  --nxt-icon-button-ink-hover:var(--ink);
+  --nxt-icon-button-icon:24px;
+  --nxt-icon-button-stroke:2;
+  --nxt-icon-button-press:.95;
+  --nxt-profile-size:46px;
+  --nxt-profile-pad:0px;
+  --nxt-profile-bg:var(--field);
+  --nxt-profile-shadow:none;
+  --nxt-profile-shadow-on:none;
+  --nxt-profile-open:1;
+  --nxt-avatar-bg:var(--label);
+  --nxt-avatar-ink:#16150f;
+  /* sheets, the small panels under the top bar, and their lines */
+  --nxt-dialog-max:440px;
+  --nxt-dialog-radius:16px;
+  --nxt-dialog-backdrop:rgb(0 0 0/.5);
+  --nxt-panel-top:calc(var(--roof) + 54px);
+  --nxt-panel-side:calc(max(0px,(100% - 440px)/2) + 16px);
+  --nxt-panel-edge:light-dark(transparent,#4a4739);
+  --nxt-panel-bg:light-dark(#fff,#26241c);
+  --nxt-menu-h:50px;
+  --nxt-menu-pad:6px 10px;
+  --nxt-menu-weight:550;
+  --nxt-menu-weight-2:350;
+  --nxt-menu-icon:22px;
+  /* tips, choices, and the message at the bottom */
+  --nxt-offer-bg:var(--tint);
+  --nxt-offer-radius:18px;
+  --nxt-offer-pad:14px 16px 8px;
+  --nxt-offer-gap:0px;
+  --nxt-offer-ink-2:var(--ink);
+  --nxt-offer-actions:0 20px;
+  --nxt-segmented-radius:10px;
+  --nxt-segmented-item-radius:7px;
+  --nxt-segmented-h:42px;
+  --nxt-segmented-item-pad:0px;
+  --nxt-segmented-size:16px;
+  --nxt-segmented-weight:350;
+  --nxt-segmented-weight-on:550;
+  --nxt-segmented-ink:var(--ink);
+  --nxt-segmented-shadow:none;
+  --nxt-toast-bg:var(--ink);
+  --nxt-toast-ink:var(--bg);
+  --nxt-toast-w:auto;
+  --nxt-toast-radius:10px;
+  --nxt-toast-shadow:none;
+}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 :root[dir=rtl] .go{scale:-1 1} /* arrows point the other way in Arabic */
@@ -50,21 +138,20 @@ button{border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
 h1:focus{outline:0} /* gets the focus after a page change, for screen readers */
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:where(svg.i){width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 #app{height:100%}
-.frame{position:relative;display:flex;flex-direction:column;height:100%;max-width:440px;margin-inline:auto;background:var(--bg)}
+.frame{position:relative;isolation:isolate;display:flex;flex-direction:column;height:100%;max-width:440px;margin-inline:auto;background:var(--bg)}
 main{flex:1;overflow-y:auto;overscroll-behavior:contain;scroll-padding-bottom:var(--dock)}
 
 /* Top bar: profile, month, and the small ring. Stays in place while the page scrolls. */
 .top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:var(--roof) 16px 10px;background:var(--bg)}
 header :focus-visible{outline-color:#16150f}
 .top h1{font-size:19px;font-weight:600}
-.round{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--field);overflow:hidden}
-.round:active{scale:.95}
-.round img{width:100%;height:100%;object-fit:cover}
-.round circle{fill:none;stroke-width:5}
+.top .nxt-profile{--nxt-avatar-bg:none;--nxt-avatar-ink:var(--ink);--nxt-avatar-figure:24px}
+.left svg{width:34px;height:34px;stroke-linecap:butt}
+.left circle{stroke-width:5}
 .months{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:var(--field);border-radius:12px}
 .months button{position:relative;min-height:40px;padding:0 2px;border-radius:9px;text-align:center;font-weight:550;font-size:15px;line-height:1.2}
 
@@ -113,9 +200,8 @@ h3.now{color:var(--red)}
 .empty{color:var(--soft);padding-block:14px}
 .note{color:var(--soft);font-size:14px;margin-top:18px}
 
-.tip{background:var(--tint);border-radius:18px;padding:14px 16px 8px}
-.tip h2{font-size:17px}
-.tip div{display:flex;gap:20px}
+.tip h2{font-weight:600;line-height:1.25}
+.tip p{margin:0;font-size:16px;line-height:inherit}
 .tip button{min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 .tip button+button{font-weight:350;text-decoration-thickness:1px}
 
@@ -155,24 +241,16 @@ h3.now{color:var(--red)}
 .rank .track{display:block;height:10px;margin:0}
 .rank .whole{background:var(--line);border-start-end-radius:4px;border-end-end-radius:4px}
 
-/* Bottom bar, add button, undo message */
-nav{position:absolute;left:12px;right:12px;bottom:var(--gap);display:grid;grid-template-columns:repeat(4,1fr);height:68px;padding:6px 4px;border:1px solid var(--edge);border-radius:24px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);box-shadow:0 8px 28px rgb(0 0 0/.2),0 0 0 1px rgb(0 0 0/.06),inset 0 1px 0 var(--edge)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){nav{background:var(--bg)}}
-@media(prefers-reduced-transparency:reduce){nav{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
-nav a{color:var(--ink);text-decoration:none;display:grid;justify-items:center;gap:2px;min-height:54px;font-size:14px}
-nav a>span:first-child{position:relative;display:grid;place-items:center;width:60px;height:30px;border-radius:15px}
-nav .dot{top:0;inset-inline-end:12px;border-color:var(--bg)}
-nav [aria-current]{font-weight:600}
-nav [aria-current]>span:first-child{background:var(--label);color:#16150f}
+/* Bottom bar (NxtBottomNav), add button, undo message (NxtToast) */
+.nxt-nav-tab{align-content:stretch}
 .float>div{position:absolute;right:16px;left:16px;bottom:calc(var(--dock) + 12px);display:grid;gap:10px;pointer-events:none}
 .float>div>*{pointer-events:auto}
 #add{justify-self:end;display:flex;align-items:center;gap:8px;min-height:52px;padding-inline:16px 20px;border-radius:26px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 3px 10px rgb(0 0 0/.25)}
-#toast{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding-block:2px;padding-inline:16px 6px;border-radius:10px;background:var(--ink);color:var(--bg)}
-#toast button{min-height:44px;padding:0 12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.nxt-toast,.nxt-toast.has-action{position:static;display:flex;align-items:center;min-height:48px;padding-block:2px;padding-inline:16px 6px;text-align:start;font-size:inherit;font-weight:inherit;cursor:auto;animation:none}
+.nxt-toast-action{min-height:44px;padding:0 12px;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.nxt-toast-action:hover{background:none}
 
-/* Sheets for adding and changing */
-dialog{width:100%;max-width:440px;max-height:94%;margin:auto auto 0;padding:0;border:0;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink)}
-dialog::backdrop{background:rgb(0 0 0/.5)}
+/* Sheets for adding and changing (NxtDialog) */
 .sheet form{display:grid;gap:16px}
 .sheet form{padding:16px 16px max(16px,env(safe-area-inset-bottom))}
 .title{display:flex;align-items:center;justify-content:space-between}
@@ -190,38 +268,24 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chips:empty{display:none}
 .chips button{min-height:40px;padding:0 14px;border-radius:20px;background:var(--field)}
-.seg{display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--field)}
-.seg label{flex:1;position:relative;display:grid;place-items:center;min-height:42px;border-radius:7px;cursor:pointer}
-.seg input{position:absolute;opacity:0}
-.seg label:has(:checked){background:var(--ink);color:var(--bg);font-weight:550}
-.seg label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+/* Long names go onto a second line inside their half, instead of the halves going under each other. */
+.nxt-segmented{flex-wrap:nowrap}
+.nxt-segmented label{min-width:0;white-space:normal}
+.nxt-segmented label:has(:focus-visible){outline:3px solid var(--ink)}
 .save{min-height:52px;border-radius:10px;background:var(--label);color:#16150f;font-weight:600;font-size:17px;text-align:center}
 .remove{min-height:44px;color:var(--red);font-weight:550;text-align:center;margin-top:-6px}
 
-/* Small panels under the top bar */
-.pop{position:fixed;top:calc(var(--roof) + 54px);bottom:auto;inset-inline:calc(max(0px,(100% - 440px)/2) + 16px) auto;width:min(270px,100% - 32px);max-height:calc(100% - 80px);margin:0;padding:8px;border:1px solid light-dark(transparent,#4a4739);border-radius:18px;background:light-dark(#fff,#26241c);box-shadow:0 14px 40px rgb(0 0 0/.3)}
-.pop.end{inset-inline:auto calc(max(0px,(100% - 440px)/2) + 16px);width:min(320px,100% - 32px);padding:16px 18px 6px}
-.pop::backdrop{background:rgb(0 0 0/.25)}
-.pop[open]{animation:pop .15s ease-out}
-@keyframes pop{from{opacity:0;scale:.96}}
+/* Small panels under the top bar (NxtDialog is-panel) and lists of lines (NxtMenuItem) */
+.nxt-dialog.is-end{--nxt-panel-w:320px;--nxt-panel-pad:16px 18px 6px}
+.face{--nxt-avatar-size:84px}
+.who .face{--nxt-avatar-size:44px}
 .who{display:flex;align-items:center;gap:12px;padding:8px 10px 12px}
-.who .face{width:44px;height:44px}
 .who strong,.who small{display:block;overflow-wrap:anywhere}
-.who small,.item small{color:var(--soft);font-size:14px}
-.face{flex:none;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--label);color:#16150f;overflow:hidden}
-.face img{width:100%;height:100%;object-fit:cover}
-.face .i{width:56%;height:56%}
-.item{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 10px;border-radius:12px;color:inherit;text-decoration:none;font-weight:550}
-.item>span{flex:1}
-.item small{display:block;font-weight:350;overflow-wrap:anywhere}
-.item .i{width:22px;height:22px;color:var(--soft)}
-.item .go:last-child{width:16px;height:16px}
-.item:active{background:var(--field)}
-.list{margin-inline:-10px}
-.list .item{min-height:60px}
+.who small{color:var(--soft);font-size:14px}
+.list{--nxt-menu-h:60px;margin-inline:-10px}
 .list li+li{border-top:1px solid var(--line)}
-.pop hr{margin:6px 0 0;border:0;border-top:1px solid light-dark(#e4e1d6,#4a4739)}
-.pop .track{background:light-dark(#e4e1d6,#4a4739)}
+.is-panel hr{margin:6px 0 0;border:0;border-top:1px solid light-dark(#e4e1d6,#4a4739)}
+.is-panel .track{background:light-dark(#e4e1d6,#4a4739)}
 .meters p{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-top:14px}
 .meters p span{color:var(--soft);font-variant-numeric:tabular-nums}
 .meters .track{height:8px;margin-top:6px;border-radius:4px;overflow:hidden}
@@ -261,8 +325,8 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .foot p{display:flex;justify-content:space-between;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
 .foot .small{display:block;font-size:14px;font-weight:350}
 .foot .err{display:block;font-size:14px;font-weight:550;margin:0}
-@media(max-width:350px){.months button{font-size:14px}.big{font-size:44px}.parts b{font-size:16px}nav a{font-size:13px}}
-@media(prefers-reduced-motion:reduce){.busy::before{animation-duration:4s}.pop[open]{animation:none}.ring circle{transition:none}}
+@media(max-width:350px){.months button{font-size:14px}.big{font-size:44px}.parts b{font-size:16px}:root,:root[data-theme]{--nxt-nav-size:13px}}
+@media(prefers-reduced-motion:reduce){.busy::before{animation-duration:4s}.ring circle{transition:none}}
 
 /* While the app loads, and if it stops working */
 .boot{display:grid;place-content:center;justify-items:center;gap:16px;height:100dvh;background:var(--bg);font-size:22px;font-weight:600}

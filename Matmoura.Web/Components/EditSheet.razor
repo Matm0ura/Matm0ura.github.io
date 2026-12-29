@@ -1,11 +1,11 @@
 @inherits AppComponent
 
 @* The sheet for something to buy, a bill, the salary, the grocery plan and the savings. *@
-<Dialog @ref="dialog" TitleId="sheetTitle" Focus="@(Target.Kind is Editing.Salary or Editing.Food or Editing.Savings ? "price" : Bill is null && Item is null ? "name" : null)" OnClosed="State.CloseEdit">
-    <form novalidate @onsubmit="Save">
+<NxtDialog @ref="dialog" CssClass="sheet" TitleId="sheetTitle" Focus="@(Target.Kind is Editing.Salary or Editing.Food or Editing.Savings ? "price" : Bill is null && Item is null ? "name" : null)" OnClosed="State.CloseEdit">
+    <form novalidate @onsubmit="SaveAsync">
         <div class="title">
             <h2 id="sheetTitle">@Title</h2>
-            <button type="button" aria-label="@T.Close" @onclick="() => dialog!.Close()"><Icon Shape="@Icon.Cross" /></button>
+            <button type="button" aria-label="@T.Close" @onclick="CloseAsync"><Icon Shape="@Icon.Cross" /></button>
         </div>
         @if (IsItem || IsBill)
         {
@@ -42,7 +42,7 @@
                 <input id="store" @bind="store" maxlength="40" autocomplete="off" placeholder="@T.WhereHint" />
                 <div class="chips">@foreach (var known in State.Plan.Items.Select(i => i.Store).Where(s => s != "").Distinct().TakeLast(5)) { <button type="button" @onclick="() => store = known">@known</button> }</div>
             </div>
-            <Choice Name="when" Title="@T.BuyIn" Choices='[("0", State.MonthName(0)), ("1", State.MonthName(1))]' Value="@when" OnPick="v => when = v" />
+            <Choice Title="@T.BuyIn" Choices='[("0", State.MonthName(0)), ("1", State.MonthName(1))]' Value="@when" OnPick="v => when = v" />
         }
         @if (IsBill)
         {
@@ -51,17 +51,17 @@
                 <input id="due" type="date" @bind="due" min="@Iso(firstDue < Planner.At(0).First ? firstDue.Value : Planner.At(0).First)" max="@Iso(Planner.At(1).Last)" />
                 @if (dueErr) { <p class="err" role="alert">@T.DueErr(State.MonthName(0), State.MonthName(1))</p> }
             </div>
-            <Choice Name="often" Title="@T.Often" Choices='[("month", T.Always), ("once", T.Once)]' Value="@often" OnPick="v => often = v" />
+            <Choice Title="@T.Often" Choices='[("month", T.Always), ("once", T.Once)]' Value="@often" OnPick="v => often = v" />
         }
         <button class="save">@T.Save</button>
-        @if (Bill is not null || Item is not null) { <button type="button" class="remove" @onclick="Remove">@T.Remove</button> }
+        @if (Bill is not null || Item is not null) { <button type="button" class="remove" @onclick="RemoveAsync">@T.Remove</button> }
     </form>
-</Dialog>
+</NxtDialog>
 
 @code {
     [Parameter, EditorRequired] public EditTarget Target { get; set; } = null!;
 
-    private Dialog? dialog;
+    private NxtDialog? dialog;
     private string? name = "", price = "", start = "", store = "";
     private string when = "0", often = "month";
     private DateOnly? due, firstDue;
@@ -99,7 +99,9 @@
         }
     }
 
-    private void Save()
+    private Task CloseAsync() => dialog!.CloseAsync();
+
+    private async Task SaveAsync()
     {
         var (typed, amount, left) = (name?.Trim() ?? "", Money.Parse(price) ?? 0, string.IsNullOrWhiteSpace(start) ? 0 : Money.Parse(start));
         nameErr = (IsItem || IsBill) && typed == "";
@@ -113,7 +115,7 @@
             return;
         }
 
-        dialog!.Close();
+        await dialog!.CloseAsync();
         var plan = State.Plan;
         switch (Target.Kind)
         {
@@ -143,9 +145,9 @@
         State.ShowMonth(month.Since(now));
     }
 
-    private void Remove()
+    private async Task RemoveAsync()
     {
-        dialog!.Close();
+        await dialog!.CloseAsync();
         if (Bill is { } bill)
         {
             var plan = Planner.Delete(bill, out var endsLater);

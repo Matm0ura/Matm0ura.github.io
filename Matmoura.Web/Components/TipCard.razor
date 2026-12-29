@@ -2,14 +2,12 @@
 
 @if (Tip is { } tip)
 {
-    <section class="tip" aria-label="@T.Tip">
-        <h2>@tip.Title</h2>
-        <p>@tip.Text</p>
-        <div>
+    <NxtOfferCard CssClass="tip" Label="@T.Tip" Title="@tip.Title" Text="@tip.Text">
+        <Actions>
             @if (tip.Button is not null) { <button type="button" @onclick="() => Do(tip)">@tip.Button</button> }
             @if (tip.Key is not null) { <button type="button" @onclick="() => State.Change(State.Plan with { Hidden = [.. State.Plan.Hidden, tip.Key] })">@T.NotNow</button> }
-        </div>
-    </section>
+        </Actions>
+    </NxtOfferCard>
 }
 
 @code {

@@ -1,16 +1,5 @@
-@* One line of the menu or of a settings list. With Href it is a link, to another page or another site. *@
-@if (Href is null)
-{
-    <button type="button" class="item" @onclick="OnClick">@Inside</button>
-}
-else if (Href.StartsWith("https:"))
-{
-    <a class="item" href="@Href" target="_blank" rel="noopener">@Inside</a>
-}
-else
-{
-    <a class="item" href="@Href" @onclick="OnClick">@Inside</a>
-}
+@* One line of the menu or of a settings list: NxtMenuItem with this app's icons, and an arrow at the end unless it is Plain. *@
+<NxtMenuItem Text="@Text" Description="@Sub" Href="@Href" OnClick="OnClick" Icon="@Front" End="@(Plain ? null : Arrow)" />
 
 @code {
     [Parameter, EditorRequired] public string Shape { get; set; } = "";
@@ -20,10 +9,6 @@ else
     [Parameter] public EventCallback OnClick { get; set; }
     [Parameter] public bool Plain { get; set; }
 
-    private RenderFragment Inside =>
-        @<text>
-            <Icon Shape="@Shape" />
-            <span>@Text@if (!string.IsNullOrEmpty(Sub)) { <small>@Sub</small> }</span>
-            @if (!Plain) { <Icon Shape="@Icon.Next" Flips /> }
-        </text>;
+    private RenderFragment Front => @<Icon Shape="@Shape" />;
+    private static readonly RenderFragment Arrow = @<Icon Shape="@Icon.Next" Flips />;
 }
