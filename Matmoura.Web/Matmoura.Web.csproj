@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Matmoura.Shared\Matmoura.Shared.csproj" />
+    <ProjectReference Include="..\lib\Nxt.UI\Nxt.UI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

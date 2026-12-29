@@ -1,4 +1,2 @@
 @inherits AppComponent
-<span class="face">
-    @if (State.Me.Photo != "") { <img src="@State.Me.Photo" alt="" /> } else { <Icon Shape="@Icon.Person" /> }
-</span>
+<NxtAvatar Src="@State.Me.Photo" CssClass="face"><Icon Shape="@Icon.Person" /></NxtAvatar>

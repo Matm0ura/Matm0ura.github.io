@@ -3,8 +3,8 @@
 @inject ReceiptReader Reader
 
 <div class="body">
-    <Choice Name="language" Title="@T.Language" Choices='[("en", "English"), ("ar", "العربية")]' Value="@T.Code" OnPick="State.SetLanguage" />
-    <Choice Name="look" Title="@T.Look" Choices='[("system", T.Auto), ("light", T.Light), ("dark", T.Dark)]' Value="@State.Look" OnPick="State.SetLook" />
+    <Choice Title="@T.Language" Choices='[("en", "English"), ("ar", "العربية")]' Value="@T.Code" OnPick="State.SetLanguage" />
+    <Choice Title="@T.Look" Choices='[("system", T.Auto), ("light", T.Light), ("dark", T.Dark)]' Value="@State.Look" OnPick="State.SetLook" />
     <div class="field box">
         <label for="geminiKey">@T.KeyLabel</label>
         <input id="geminiKey" type="password" dir="ltr" value="@State.Key" placeholder="@T.KeyPaste" autocomplete="off" spellcheck="false" @onchange="SaveKey" />

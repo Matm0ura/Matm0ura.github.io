@@ -10,7 +10,7 @@ It is a Blazor WebAssembly app without a server. The plan is saved in the browse
 
 ## Run and test
 
-Needs the .NET 10 SDK.
+Needs the .NET 10 SDK. Clone with `git clone --recurse-submodules`, or run `git submodule update --init` after cloning.
 
 ```bash
 dotnet run --project Matmoura.Web
@@ -36,6 +36,7 @@ Unknown addresses must answer with `index.html`. Cloudflare Pages does this by i
 - **Receipts** are read by Gemini with the user's own key (Settings). The key stays on the device, is sent only to Google, and is never part of a saved copy. Without a key, receipts can be typed in. The model can be chosen in Settings from those Google offers for the key; Automatic uses Google's current Flash model.
 - **Saved copies.** My info → Save a copy writes the plan to a file, and Open a saved copy reads it on another device.
 - **Texts** are in `Matmoura.Shared/Texts.cs`, English and Arabic side by side. Colours are at the top of `Matmoura.Web/wwwroot/app.css`.
+- **Shared parts** (tab bar, profile button, dialogs, choices, toast) come from the [Nxt.UI](https://github.com/RamiAlkhateeb/Nxt.UI) library, a git submodule in `lib/Nxt.UI`. How they look here is set by the `--nxt-*` variables in `app.css`.
 - `docs/mockup.html` is the first design, and `design/logo.webp` the original logo.
 
 The font is [Readex Pro](https://github.com/ThomasJockin/readexpro), under the SIL Open Font License (`Matmoura.Web/wwwroot/fonts/OFL.txt`).

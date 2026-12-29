@@ -2,4 +2,5 @@
   <Project Path="Matmoura.Shared/Matmoura.Shared.csproj" />
   <Project Path="Matmoura.Web/Matmoura.Web.csproj" />
   <Project Path="Matmoura.Tests/Matmoura.Tests.csproj" />
+  <Project Path="lib/Nxt.UI/Nxt.UI.csproj" />
 </Solution>
