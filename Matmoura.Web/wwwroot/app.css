@@ -333,6 +333,4 @@ h3.now{color:var(--red)}
 .boot img{width:96px;height:96px;border-radius:24px}
 .boot i{display:block;width:120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .boot i::after{content:"";display:block;height:100%;width:var(--blazor-load-percentage,0%);background:var(--label)}
-#blazor-error-ui{display:none;position:fixed;inset:auto 12px 12px;z-index:9;padding:14px 16px;border-radius:14px;background:#16150f;color:#fff}
-#blazor-error-ui a{color:#ffd91a;font-weight:600}
 .groups h3:first-child{margin-top:0}

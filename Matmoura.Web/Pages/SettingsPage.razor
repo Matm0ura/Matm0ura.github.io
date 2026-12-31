@@ -24,14 +24,24 @@
         else if (problem is not (null or ReceiptProblem.BadKey)) { <p class="err" role="alert">@T.ModelsOffline</p> }
         <p class="small" style="margin-top:8px" role="status">@(State.Key == "" ? T.ModelNeedsKey : loading is not null ? T.ModelsLoading : T.ModelNote)</p>
     </div>
+    <section>
+        <h2>@Words.Title</h2>
+        <ul class="list">
+            <li><Entry Shape="@Icon.Problem" Text="@Words.Report" Sub="@Words.ReportHint" OnClick="() => feedback!.OpenAsync(FeedbackKind.Problem)" /></li>
+            <li><Entry Shape="@Icon.Idea" Text="@Words.Suggest" Sub="@Words.SuggestHint" OnClick="() => feedback!.OpenAsync(FeedbackKind.Idea)" /></li>
+        </ul>
+    </section>
     <ul class="list">
         <li><Entry Shape="@Icon.Person" Text="@T.Me" Href="me" /></li>
         <li><Entry Shape="@Icon.Info" Text="@T.About" Href="about" /></li>
     </ul>
 </div>
+<NxtFeedback @ref="feedback" App="matmoura" AppName="@(T.Code == "ar" ? "مطمورة" : "Matmoura")" Language="@T.Code" Version="@AboutPage.Version" />
 
 @code {
     private bool badKey;
+    private NxtFeedback? feedback;
+    private FeedbackTexts Words => FeedbackTexts.For(T.Code);
     private IReadOnlyList<GeminiModel>? models; // null until Google has answered
     private ReceiptProblem? problem;
     private CancellationTokenSource? loading;
