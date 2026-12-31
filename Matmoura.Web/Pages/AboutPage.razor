@@ -4,7 +4,7 @@
 <div class="body">
     <section class="about">
         <img class="logo" src="icons/icon-192.png" alt="" />
-        <div><h2>Matmoura · مطمورة</h2><p>@T.AboutText</p><p class="small">@T.Version(version)</p></div>
+        <div><h2>Matmoura · مطمورة</h2><p>@T.AboutText</p><p class="small">@T.Version(Version)</p></div>
     </section>
     <section>
         <h2>@T.Developer</h2>
@@ -21,5 +21,5 @@
 </div>
 
 @code {
-    private static readonly string version = typeof(AboutPage).Assembly.GetName().Version!.ToString(3);
+    public static readonly string Version = typeof(AboutPage).Assembly.GetName().Version!.ToString(3);
 }

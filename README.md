@@ -2,7 +2,7 @@
 
 A spending planner for the phone, in Arabic and English. It plans this month and the next: salary, bills with due dates, things to buy, and groceries. It shows what is left and suggests what to change.
 
-It is a Blazor WebAssembly app without a server. The plan is saved in the browser of the device it is used on, and the app opens without a connection once it has been loaded.
+It is a Blazor WebAssembly app without a server. The plan is saved in the browser of the device it is used on, and the app opens without a connection once it has been loaded. Only a message sent from Settings, Feedback leaves it: the text, an email address if one was given, and the app details shown there reach the developer by email.
 
 - **Matmoura.Shared** – the plan, the sums, the suggestions, the texts in both languages and the receipt reader. No user interface.
 - **Matmoura.Web** – the pages.
