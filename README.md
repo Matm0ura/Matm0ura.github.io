@@ -29,6 +29,8 @@ dotnet publish Matmoura.Web -c Release -o publish
 
 Unknown addresses must answer with `index.html`. Cloudflare Pages does this by itself; for GitHub Pages the workflow copies it to `404.html`. The version shown on the About page is in `Directory.Build.props`.
 
+The site can be packaged as an app on <https://www.pwabuilder.com>. For Android without an address bar, put the `assetlinks.json` it creates in `Matmoura.Web/wwwroot/.well-known/`, in place of the empty one. Never commit the signing key or its passwords.
+
 ## Good to know
 
 - **New month.** When a month ends, the money left moves on as the starting amount. Unpaid bills and things not bought yet come along; what is paid or bought stays behind. For groceries the planned amount counts as spent, or more if the receipts say so.

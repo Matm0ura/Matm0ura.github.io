@@ -5,7 +5,7 @@ self.importScripts("./service-worker-assets.js");
 const PREFIX = "matmoura-";
 const CACHE = PREFIX + self.assetsManifest.version;
 const KEEP = /\.(wasm|js|dat|json|css|woff2|png|webmanifest|html)$/;
-const SKIP = /^service-worker|^_content\/Nxt\.UI\/(?!nxt\.css|nxt-overlay\.js)/; // Nxt.UI also brings a font, logos and scripts this app does not use
+const SKIP = /^service-worker|^\.well-known\/|^screenshots\/|^_content\/Nxt\.UI\/(?!nxt\.css|nxt-overlay\.js)/; // The first ones are for stores and installing. Nxt.UI also brings a font, logos and scripts this app does not use
 const scope = self.registration.scope;
 const files = self.assetsManifest.assets.filter(asset => KEEP.test(asset.url) && !SKIP.test(asset.url));
 const page = new URL("index.html", scope).href;

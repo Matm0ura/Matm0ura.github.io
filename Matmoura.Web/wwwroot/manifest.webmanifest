@@ -2,8 +2,11 @@
   "name": "Matmoura · مطمورة",
   "short_name": "مطمورة",
   "description": "Plan your salary, bills and shopping for this month and the next.",
+  "lang": "en",
+  "dir": "ltr",
   "id": "./",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
@@ -13,5 +16,12 @@
     { "src": "icons/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
     { "src": "icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
     { "src": "icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/plan.png", "type": "image/png", "sizes": "780x1560", "form_factor": "narrow", "label": "What is left this month" },
+    { "src": "screenshots/groceries.png", "type": "image/png", "sizes": "780x1560", "form_factor": "narrow", "label": "What you spend on groceries" },
+    { "src": "screenshots/graphs.png", "type": "image/png", "sizes": "780x1560", "form_factor": "narrow", "label": "Where your money goes" },
+    { "src": "screenshots/plan-ar.png", "type": "image/png", "sizes": "780x1560", "form_factor": "narrow", "label": "The plan in Arabic, dark" },
+    { "src": "screenshots/wide.png", "type": "image/png", "sizes": "1366x768", "form_factor": "wide", "label": "The plan on a computer" }
   ]
 }

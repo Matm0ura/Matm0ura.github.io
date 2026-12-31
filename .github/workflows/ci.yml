@@ -36,6 +36,7 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: publish/wwwroot
+          include-hidden-files: true # .well-known
 
   deploy:
     if: github.ref == 'refs/heads/main'
